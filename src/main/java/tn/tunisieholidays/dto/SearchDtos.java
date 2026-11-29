@@ -48,7 +48,8 @@ public final class SearchDtos {
     public record CarResult(Long offerId, String partnerName, CarCategory category, String model, int seats,
                             int doors, int bags, Transmission transmission, boolean airConditioning,
                             boolean unlimitedMileage, boolean freeCancellation, int minDriverAge, String imageUrl,
-                            String pickupLabel, BigDecimal pricePerDay, BigDecimal totalPrice, String currency,
+                            String pickupLabel, String agencyName, String agencyAddress, String agencyPhone,
+                            String openingHours, BigDecimal pricePerDay, BigDecimal totalPrice, String currency,
                             String redirectUrl) {
     }
 

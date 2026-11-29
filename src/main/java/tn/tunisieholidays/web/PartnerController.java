@@ -19,12 +19,15 @@ import org.springframework.web.bind.annotation.RestController;
 import tn.tunisieholidays.common.ApiException;
 import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.PartnerStatus;
+import tn.tunisieholidays.dto.AgencyDtos.AgencyRequest;
+import tn.tunisieholidays.dto.AgencyDtos.AgencyView;
 import tn.tunisieholidays.dto.OfferDtos.HotelRequest;
 import tn.tunisieholidays.dto.OfferDtos.HotelView;
 import tn.tunisieholidays.dto.PartnerDtos.PartnerUpdateRequest;
 import tn.tunisieholidays.dto.PartnerDtos.PartnerView;
 import tn.tunisieholidays.dto.StatsDtos.PartnerStats;
 import tn.tunisieholidays.security.AuthPrincipal;
+import tn.tunisieholidays.service.partner.AgencyService;
 import tn.tunisieholidays.service.partner.HotelCatalogService;
 import tn.tunisieholidays.service.partner.PartnerOfferService;
 import tn.tunisieholidays.service.partner.PartnerService;
@@ -40,6 +43,7 @@ public class PartnerController {
     private final PartnerService partnerService;
     private final PartnerOfferService offerService;
     private final HotelCatalogService hotelCatalogService;
+    private final AgencyService agencyService;
 
     @GetMapping("/me")
     public PartnerView me(@AuthenticationPrincipal AuthPrincipal principal) {
@@ -106,5 +110,29 @@ public class PartnerController {
             throw ApiException.forbidden("Votre compte partenaire doit être validé avant d'ajouter un hôtel");
         }
         return hotelCatalogService.create(request);
+    }
+
+    @GetMapping("/agencies")
+    public List<AgencyView> agencies(@AuthenticationPrincipal AuthPrincipal principal) {
+        return agencyService.list(principal);
+    }
+
+    @PostMapping("/agencies")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AgencyView createAgency(@AuthenticationPrincipal AuthPrincipal principal,
+                                   @Valid @RequestBody AgencyRequest request) {
+        return agencyService.create(principal, request);
+    }
+
+    @PutMapping("/agencies/{id}")
+    public AgencyView updateAgency(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id,
+                                   @Valid @RequestBody AgencyRequest request) {
+        return agencyService.update(principal, id, request);
+    }
+
+    @DeleteMapping("/agencies/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteAgency(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id) {
+        agencyService.delete(principal, id);
     }
 }

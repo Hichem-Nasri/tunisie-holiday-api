@@ -3,12 +3,15 @@ package tn.tunisieholidays.service.partner;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Component;
+import tn.tunisieholidays.common.ApiException;
 import tn.tunisieholidays.domain.CarOffer;
+import tn.tunisieholidays.domain.RentalAgency;
 import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.PartnerType;
 import tn.tunisieholidays.dto.OfferDtos.CarOfferRequest;
 import tn.tunisieholidays.dto.OfferDtos.CarOfferView;
 import tn.tunisieholidays.repository.CarOfferRepository;
+import tn.tunisieholidays.repository.RentalAgencyRepository;
 
 import java.util.List;
 import java.util.Set;
@@ -18,6 +21,7 @@ import java.util.Set;
 public class CarOfferHandler implements OfferHandler<CarOffer, CarOfferRequest> {
 
     private final CarOfferRepository repository;
+    private final RentalAgencyRepository agencyRepository;
 
     public OfferType type() {
         return OfferType.CAR;
@@ -44,8 +48,20 @@ public class CarOfferHandler implements OfferHandler<CarOffer, CarOfferRequest> 
     }
 
     public void apply(CarOffer e, CarOfferRequest r) {
-        e.setPickupCode(r.pickupCode());
-        e.setPickupLabel(r.pickupLabel());
+        if (r.agencyId() != null) {
+            RentalAgency agency = agencyRepository.findOwned(r.agencyId(), e.getPartner().getId())
+                    .orElseThrow(() -> ApiException.badRequest("Agence introuvable"));
+            e.setAgency(agency);
+            e.setPickupCode(agency.getLocationCode());
+            e.setPickupLabel(agency.getLocationLabel());
+        } else {
+            if (r.pickupCode() == null || r.pickupCode().isBlank() || r.pickupLabel() == null || r.pickupLabel().isBlank()) {
+                throw ApiException.badRequest("Choisissez l'agence de prise en charge du véhicule");
+            }
+            e.setAgency(null);
+            e.setPickupCode(r.pickupCode());
+            e.setPickupLabel(r.pickupLabel());
+        }
         e.setCategory(r.category());
         e.setModel(r.model());
         e.setSeats(r.seats());
@@ -60,7 +76,10 @@ public class CarOfferHandler implements OfferHandler<CarOffer, CarOfferRequest> 
     }
 
     public Object toView(CarOffer e, long clicks) {
-        return new CarOfferView(e.getId(), e.isActive(), clicks, e.getPickupCode(), e.getPickupLabel(),
+        return new CarOfferView(e.getId(), e.isActive(), clicks,
+                e.getAgency() == null ? null : e.getAgency().getId(),
+                e.getAgency() == null ? null : e.getAgency().getName(),
+                e.getPickupCode(), e.getPickupLabel(),
                 e.getCategory(), e.getModel(), e.getSeats(), e.getDoors(), e.getBags(), e.getTransmission(),
                 e.isAirConditioning(), e.isUnlimitedMileage(), e.isFreeCancellation(), e.getMinDriverAge(),
                 e.getImageUrl(), e.getPrice(), e.getCurrency(), e.getDeeplinkUrl());

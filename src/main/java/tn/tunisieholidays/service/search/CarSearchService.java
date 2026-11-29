@@ -64,9 +64,15 @@ public class CarSearchService {
 
     private CarResult toResult(CarOffer o, int days, Converter converter) {
         BigDecimal perDay = converter.convert(o.getPrice(), o.getCurrency());
+        var agency = o.getAgency();
         return new CarResult(o.getId(), o.getPartner().getName(), o.getCategory(), o.getModel(), o.getSeats(),
                 o.getDoors(), o.getBags(), o.getTransmission(), o.isAirConditioning(), o.isUnlimitedMileage(),
-                o.isFreeCancellation(), o.getMinDriverAge(), o.getImageUrl(), o.getPickupLabel(), perDay,
+                o.isFreeCancellation(), o.getMinDriverAge(), o.getImageUrl(), o.getPickupLabel(),
+                agency == null ? null : agency.getName(),
+                agency == null ? null : agency.getAddress(),
+                agency == null ? o.getPartner().getPhone() : agency.getPhone(),
+                agency == null ? null : agency.getOpeningHours(),
+                perDay,
                 perDay.multiply(BigDecimal.valueOf(days)), converter.target(), "/api/go/CAR/" + o.getId());
     }
 }

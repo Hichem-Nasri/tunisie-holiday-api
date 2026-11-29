@@ -79,8 +79,9 @@ public final class OfferDtos {
     }
 
     public record CarOfferRequest(
-            @NotBlank @Pattern(regexp = "^[A-Z0-9-]{2,20}$") String pickupCode,
-            @NotBlank @Size(max = 150) String pickupLabel,
+            Long agencyId,
+            @Pattern(regexp = "^[A-Z0-9-]{2,20}$") String pickupCode,
+            @Size(max = 150) String pickupLabel,
             @NotNull CarCategory category,
             @NotBlank @Size(max = 100) String model,
             @Min(1) @Max(9) int seats,
@@ -97,7 +98,8 @@ public final class OfferDtos {
             @NotBlank @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl) implements OfferRequest {
     }
 
-    public record CarOfferView(Long id, boolean active, long clicks30d, String pickupCode, String pickupLabel,
+    public record CarOfferView(Long id, boolean active, long clicks30d, Long agencyId, String agencyName,
+                               String pickupCode, String pickupLabel,
                                CarCategory category, String model, int seats, int doors, int bags,
                                Transmission transmission, boolean airConditioning, boolean unlimitedMileage,
                                boolean freeCancellation, int minDriverAge, String imageUrl, BigDecimal price,
