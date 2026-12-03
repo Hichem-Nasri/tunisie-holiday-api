@@ -43,7 +43,7 @@ jobs:
           DB_URL: jdbc:postgresql://localhost:5432/tunisie_holidays
           DB_USER: tunisie
           DB_PASSWORD: tunisie
-          JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-ci-secret-1234
+          JWT_SECRET: Y2ktc2VjcmV0LWNpLXNlY3JldC1jaS1zZWNyZXQtY2ktc2VjcmV0LWNpLXNlY3JldC0xMjM0NTY3OA==
           ADMIN_PASSWORD: CiAdmin2026
           DEMO_PARTNER_PASSWORD: Partner@2026!
           FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
