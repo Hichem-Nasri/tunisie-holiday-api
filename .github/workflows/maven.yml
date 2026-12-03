@@ -12,6 +12,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: tunisie_holidays
+          POSTGRES_USER: tunisie
+          POSTGRES_PASSWORD: tunisie
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tunisie -d tunisie_holidays"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
     steps:
       - uses: actions/checkout@v4
 
@@ -24,3 +37,20 @@ jobs:
 
       - name: Build with Maven
         run: mvn -B package --file pom.xml
+
+      - name: Smoke test (API + PostgreSQL)
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/tunisie_holidays
+          DB_USER: tunisie
+          DB_PASSWORD: tunisie
+          JWT_SECRET: ci-secret-ci-secret-ci-secret-ci-secret-ci-secret-1234
+          ADMIN_PASSWORD: CiAdmin2026
+          DEMO_PARTNER_PASSWORD: Partner@2026!
+          FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo
+        run: |
+          java -jar target/*.jar > app.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:8080/api/destinations >/dev/null 2>&1 && break
+            sleep 2
+          done
+          ./scripts/smoke-test.sh || (tail -100 app.log; exit 1)
