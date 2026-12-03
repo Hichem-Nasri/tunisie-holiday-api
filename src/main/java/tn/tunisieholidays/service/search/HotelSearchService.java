@@ -87,7 +87,7 @@ public class HotelSearchService {
                         BigDecimal total = perNight.multiply(BigDecimal.valueOf((long) nights * c.rooms()));
                         return new HotelOption(o.getId(), o.getPartner().getName(), o.getBoard(), o.getRoomType(),
                                 perNight, total, converter.target(), o.isFreeCancellation(),
-                                "/api/go/HOTEL/" + o.getId());
+                                "/reserver/HOTEL/" + o.getId());
                     })
                     .sorted(Comparator.comparing(HotelOption::totalPrice))
                     .toList();

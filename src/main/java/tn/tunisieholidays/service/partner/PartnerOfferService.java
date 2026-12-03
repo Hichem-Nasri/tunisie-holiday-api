@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.tunisieholidays.common.ApiException;
 import tn.tunisieholidays.domain.BaseOffer;
+import tn.tunisieholidays.domain.FlightOffer;
 import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.Partner;
 import tn.tunisieholidays.domain.PartnerStatus;
@@ -125,7 +126,11 @@ public class PartnerOfferService {
     private void applyCommon(BaseOffer entity, OfferRequest request) {
         entity.setPrice(request.price());
         entity.setCurrency(request.currency());
-        entity.setDeeplinkUrl(request.deeplinkUrl().trim());
+        String link = request.deeplinkUrl() == null ? "" : request.deeplinkUrl().trim();
+        if (link.isEmpty() && entity instanceof FlightOffer) {
+            throw ApiException.badRequest("Le lien de réservation est obligatoire");
+        }
+        entity.setDeeplinkUrl(link.isEmpty() ? null : link);
     }
 
     private <R> R read(Class<R> type, JsonNode body) {

@@ -11,9 +11,12 @@ import java.util.List;
 public interface CarOfferRepository extends JpaRepository<CarOffer, Long> {
 
     @Query("""
-            select c from CarOffer c join fetch c.partner p left join fetch c.agency a
-            where c.active = true and p.status = :status and upper(c.pickupCode) = upper(:code)
-              and (a is null or a.active = true)
+            select distinct c from CarOffer c join fetch c.partner p left join fetch c.agency a
+            left join fetch c.deliveryZones
+            where c.active = true and p.status = :status and (a is null or a.active = true)
+              and (upper(c.pickupCode) = upper(:code)
+                   or exists (select 1 from CarOffer c2 join c2.deliveryZones z
+                              where c2 = c and upper(z.code) = upper(:code)))
             """)
     List<CarOffer> findActiveByPickup(@Param("code") String code, @Param("status") PartnerStatus status);
 
@@ -30,6 +33,12 @@ public interface CarOfferRepository extends JpaRepository<CarOffer, Long> {
             order by c.pickupLabel
             """)
     List<Object[]> findPickupLocations(@Param("status") PartnerStatus status);
+
+    @Query("""
+            select distinct z.code, z.label from CarOffer c join c.deliveryZones z left join c.agency a
+            where c.active = true and c.partner.status = :status and (a is null or a.active = true)
+            """)
+    List<Object[]> findDeliveryLocations(@Param("status") PartnerStatus status);
 
     @Query("select c from CarOffer c left join fetch c.agency where c.partner.id = :partnerId order by c.createdAt desc")
     List<CarOffer> findByPartnerIdOrderByCreatedAtDesc(@Param("partnerId") Long partnerId);

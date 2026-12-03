@@ -1,6 +1,8 @@
 package tn.tunisieholidays.domain;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -11,6 +13,13 @@ import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/**
+ * Véhicule proposé à la location par un loueur, rattaché à une agence et livrable dans plusieurs zones.
+ */
 @Getter
 @Setter
 @Entity
@@ -61,4 +70,23 @@ public class CarOffer extends BaseOffer {
 
     @Column(length = 500)
     private String imageUrl;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal priceHighSeason;
+
+    @Column(nullable = false)
+    private int minLicenseYears = 2;
+
+    @Column(nullable = false)
+    private int minRentalDays = 1;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal depositAmount;
+
+    @Column(columnDefinition = "text")
+    private String rentalConditions;
+
+    @ElementCollection
+    @CollectionTable(name = "car_offer_delivery_zones", joinColumns = @JoinColumn(name = "car_offer_id"))
+    private Set<DeliveryZone> deliveryZones = new LinkedHashSet<>();
 }

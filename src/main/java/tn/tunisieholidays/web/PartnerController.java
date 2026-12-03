@@ -21,12 +21,15 @@ import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.PartnerStatus;
 import tn.tunisieholidays.dto.AgencyDtos.AgencyRequest;
 import tn.tunisieholidays.dto.AgencyDtos.AgencyView;
+import tn.tunisieholidays.dto.BookingDtos.DecisionRequest;
+import tn.tunisieholidays.dto.BookingDtos.PartnerBookingView;
 import tn.tunisieholidays.dto.OfferDtos.HotelRequest;
 import tn.tunisieholidays.dto.OfferDtos.HotelView;
 import tn.tunisieholidays.dto.PartnerDtos.PartnerUpdateRequest;
 import tn.tunisieholidays.dto.PartnerDtos.PartnerView;
 import tn.tunisieholidays.dto.StatsDtos.PartnerStats;
 import tn.tunisieholidays.security.AuthPrincipal;
+import tn.tunisieholidays.service.booking.BookingService;
 import tn.tunisieholidays.service.partner.AgencyService;
 import tn.tunisieholidays.service.partner.HotelCatalogService;
 import tn.tunisieholidays.service.partner.PartnerOfferService;
@@ -44,6 +47,35 @@ public class PartnerController {
     private final PartnerOfferService offerService;
     private final HotelCatalogService hotelCatalogService;
     private final AgencyService agencyService;
+    private final BookingService bookingService;
+
+    @GetMapping("/bookings")
+    public List<PartnerBookingView> bookings(@AuthenticationPrincipal AuthPrincipal principal) {
+        return bookingService.partnerBookings(principal);
+    }
+
+    @PostMapping("/bookings/{id}/confirm")
+    public PartnerBookingView confirmBooking(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id,
+                                             @Valid @RequestBody(required = false) DecisionRequest request) {
+        return bookingService.confirm(principal, id, request == null ? null : request.note());
+    }
+
+    @PostMapping("/bookings/{id}/reject")
+    public PartnerBookingView rejectBooking(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id,
+                                            @Valid @RequestBody(required = false) DecisionRequest request) {
+        return bookingService.reject(principal, id, request == null ? null : request.note());
+    }
+
+    @PostMapping("/bookings/{id}/complete")
+    public PartnerBookingView completeBooking(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id) {
+        return bookingService.complete(principal, id);
+    }
+
+    @PostMapping("/bookings/{id}/cancel")
+    public PartnerBookingView cancelBooking(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id,
+                                            @Valid @RequestBody(required = false) DecisionRequest request) {
+        return bookingService.cancelByPartner(principal, id, request == null ? null : request.note());
+    }
 
     @GetMapping("/me")
     public PartnerView me(@AuthenticationPrincipal AuthPrincipal principal) {

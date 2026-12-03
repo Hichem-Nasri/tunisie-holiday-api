@@ -57,6 +57,6 @@ public class RentalSearchService {
         return new RentalResult(o.getId(), o.getPartner().getName(), o.getTitle(), o.getType(),
                 o.getDestination().getName(), o.getCapacity(), o.getBedrooms(), o.getBathrooms(), o.isPool(),
                 o.isWifi(), o.isSeaView(), o.getMinNights(), o.getDescription(), o.getImageUrl(), perNight,
-                perNight.multiply(BigDecimal.valueOf(nights)), converter.target(), "/api/go/RENTAL/" + o.getId());
+                perNight.multiply(BigDecimal.valueOf(nights)), converter.target(), "/reserver/RENTAL/" + o.getId());
     }
 }

@@ -129,6 +129,29 @@ fi
 HTTP_PORT="$(grep '^HTTP_PORT=' .env | tail -1 | cut -d= -f2)"
 echo "==> Port HTTP : ${HTTP_PORT}"
 
+if [[ "$HOST" =~ ^[0-9.]+$ ]]; then
+  DEFAULT_PUBLIC_URL="http://${HOST}:${HTTP_PORT}"
+else
+  DEFAULT_PUBLIC_URL="https://${HOST}"
+fi
+ensure_env() {
+  grep -q "^$1=" .env || echo "$1=$2" >> .env
+}
+ensure_env PUBLIC_URL "$DEFAULT_PUBLIC_URL"
+ensure_env BOOKING_COMMISSION_RATE "0.07"
+ensure_env HIGH_SEASON_START "06-01"
+ensure_env HIGH_SEASON_END "09-30"
+ensure_env STRIPE_SECRET_KEY ""
+ensure_env STRIPE_WEBHOOK_SECRET ""
+ensure_env STRIPE_CURRENCY "EUR"
+ensure_env MAIL_HOST "ssl0.ovh.net"
+ensure_env MAIL_PORT "465"
+ensure_env MAIL_PROTOCOL "smtps"
+ensure_env MAIL_USERNAME "partenariat@${HOST}"
+ensure_env MAIL_PASSWORD ""
+ensure_env MAIL_FROM "Tunisie-Holidays <partenariat@${HOST}>"
+ensure_env BOOKING_NOTIFY_EMAIL "partenariat@${HOST}"
+
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
   echo "==> Pare-feu : ouverture du port $HTTP_PORT"
   ufw allow "${HTTP_PORT}/tcp" >/dev/null

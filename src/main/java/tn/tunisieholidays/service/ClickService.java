@@ -48,6 +48,9 @@ public class ClickService {
                 .filter(o -> o.getPartner().getStatus() == PartnerStatus.ACTIVE)
                 .orElseThrow(() -> ApiException.notFound("Offre indisponible"));
         record(type, offerId, offer.getPartner().getId(), "PARTNER", request);
+        if (offer.getDeeplinkUrl() == null || offer.getDeeplinkUrl().isBlank()) {
+            return URI.create("/reserver/" + type.name() + "/" + offerId);
+        }
         UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(offer.getDeeplinkUrl());
         if (type == OfferType.FLIGHT && returnOfferId != null) {
             flightRepository.findById(returnOfferId)
@@ -81,6 +84,14 @@ public class ClickService {
                 : url.replace("{returnDate}", returnDate.toString());
         record(OfferType.FLIGHT, null, null, "AMADEUS", request);
         return URI.create(url);
+    }
+
+    /**
+     * Enregistre l'ouverture de la page de réservation d'une offre, comptée comme un clic partenaire.
+     */
+    @Transactional
+    public void recordBookingView(OfferType type, Long offerId, Long partnerId, HttpServletRequest request) {
+        record(type, offerId, partnerId, "BOOKING", request);
     }
 
     private void appendReturn(UriComponentsBuilder builder, FlightOffer inbound) {

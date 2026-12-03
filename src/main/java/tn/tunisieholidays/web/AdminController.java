@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.tunisieholidays.domain.PartnerStatus;
+import tn.tunisieholidays.dto.BookingDtos.AdminBookings;
 import tn.tunisieholidays.dto.CatalogDtos.CurrencyView;
 import tn.tunisieholidays.dto.CatalogDtos.DestinationRequest;
 import tn.tunisieholidays.dto.CatalogDtos.DestinationView;
@@ -26,6 +27,7 @@ import tn.tunisieholidays.dto.StatsDtos.AdminStats;
 import tn.tunisieholidays.service.AdminService;
 import tn.tunisieholidays.service.CurrencyService;
 import tn.tunisieholidays.service.DestinationService;
+import tn.tunisieholidays.service.booking.BookingService;
 import tn.tunisieholidays.service.partner.HotelCatalogService;
 
 import java.util.List;
@@ -39,6 +41,18 @@ public class AdminController {
     private final DestinationService destinationService;
     private final CurrencyService currencyService;
     private final HotelCatalogService hotelCatalogService;
+    private final BookingService bookingService;
+
+    @GetMapping("/bookings")
+    public AdminBookings bookings() {
+        return bookingService.adminBookings();
+    }
+
+    @PostMapping("/bookings/{id}/settle")
+    public AdminBookings settleBooking(@PathVariable Long id) {
+        bookingService.settle(id);
+        return bookingService.adminBookings();
+    }
 
     @GetMapping("/stats")
     public AdminStats stats() {

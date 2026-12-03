@@ -26,7 +26,7 @@ public abstract class BaseOffer extends BaseEntity {
     @Column(nullable = false, length = 3)
     private String currency;
 
-    @Column(nullable = false, length = 1000)
+    @Column(length = 1000)
     private String deeplinkUrl;
 
     @Column(nullable = false)

@@ -1,5 +1,6 @@
 package tn.tunisieholidays.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -7,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import tn.tunisieholidays.domain.ActivityCategory;
 import tn.tunisieholidays.domain.Board;
@@ -19,11 +21,12 @@ import tn.tunisieholidays.domain.Transmission;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Set;
 
 public final class OfferDtos {
 
-    public static final String URL_PATTERN = "^https?://\\S+$";
+    public static final String URL_PATTERN = "^(https?://\\S+)?$";
     public static final String CURRENCY_PATTERN = "^(TND|EUR|USD|GBP)$";
     public static final String IATA_PATTERN = "^[A-Z]{3}$";
 
@@ -70,7 +73,7 @@ public final class OfferDtos {
             boolean freeCancellation,
             @NotNull @Positive BigDecimal price,
             @NotBlank @Pattern(regexp = CURRENCY_PATTERN) String currency,
-            @NotBlank @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl) implements OfferRequest {
+            @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl) implements OfferRequest {
     }
 
     public record HotelOfferView(Long id, boolean active, long clicks30d, Long hotelId, String hotelName,
@@ -95,7 +98,17 @@ public final class OfferDtos {
             @Size(max = 500) String imageUrl,
             @NotNull @Positive BigDecimal price,
             @NotBlank @Pattern(regexp = CURRENCY_PATTERN) String currency,
-            @NotBlank @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl) implements OfferRequest {
+            @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl,
+            @Positive BigDecimal priceHighSeason,
+            @Min(0) @Max(20) Integer minLicenseYears,
+            @Min(1) @Max(60) Integer minRentalDays,
+            @PositiveOrZero BigDecimal depositAmount,
+            @Size(max = 4000) String rentalConditions,
+            @Size(max = 40) List<@Valid DeliveryZoneDto> deliveryZones) implements OfferRequest {
+    }
+
+    public record DeliveryZoneDto(@NotBlank @Pattern(regexp = "^[A-Z0-9-]{2,20}$") String code,
+                                  @NotBlank @Size(max = 150) String label) {
     }
 
     public record CarOfferView(Long id, boolean active, long clicks30d, Long agencyId, String agencyName,
@@ -103,7 +116,9 @@ public final class OfferDtos {
                                CarCategory category, String model, int seats, int doors, int bags,
                                Transmission transmission, boolean airConditioning, boolean unlimitedMileage,
                                boolean freeCancellation, int minDriverAge, String imageUrl, BigDecimal price,
-                               String currency, String deeplinkUrl) {
+                               String currency, String deeplinkUrl, BigDecimal priceHighSeason,
+                               int minLicenseYears, int minRentalDays, BigDecimal depositAmount,
+                               String rentalConditions, List<DeliveryZoneDto> deliveryZones) {
     }
 
     public record RentalOfferRequest(
@@ -121,7 +136,7 @@ public final class OfferDtos {
             @Size(max = 500) String imageUrl,
             @NotNull @Positive BigDecimal price,
             @NotBlank @Pattern(regexp = CURRENCY_PATTERN) String currency,
-            @NotBlank @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl) implements OfferRequest {
+            @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl) implements OfferRequest {
     }
 
     public record RentalOfferView(Long id, boolean active, long clicks30d, Long destinationId, String destination,
@@ -140,7 +155,7 @@ public final class OfferDtos {
             @Size(max = 500) String imageUrl,
             @NotNull @Positive BigDecimal price,
             @NotBlank @Pattern(regexp = CURRENCY_PATTERN) String currency,
-            @NotBlank @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl) implements OfferRequest {
+            @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl) implements OfferRequest {
     }
 
     public record ActivityOfferView(Long id, boolean active, long clicks30d, Long destinationId, String destination,

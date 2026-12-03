@@ -5,15 +5,20 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Component;
 import tn.tunisieholidays.common.ApiException;
 import tn.tunisieholidays.domain.CarOffer;
-import tn.tunisieholidays.domain.RentalAgency;
+import tn.tunisieholidays.domain.DeliveryZone;
 import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.PartnerType;
+import tn.tunisieholidays.domain.RentalAgency;
 import tn.tunisieholidays.dto.OfferDtos.CarOfferRequest;
 import tn.tunisieholidays.dto.OfferDtos.CarOfferView;
+import tn.tunisieholidays.dto.OfferDtos.DeliveryZoneDto;
 import tn.tunisieholidays.repository.CarOfferRepository;
 import tn.tunisieholidays.repository.RentalAgencyRepository;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 @Component
@@ -73,6 +78,23 @@ public class CarOfferHandler implements OfferHandler<CarOffer, CarOfferRequest> 
         e.setFreeCancellation(r.freeCancellation());
         e.setMinDriverAge(r.minDriverAge());
         e.setImageUrl(r.imageUrl());
+        e.setPriceHighSeason(r.priceHighSeason());
+        e.setMinLicenseYears(r.minLicenseYears() == null ? 2 : r.minLicenseYears());
+        e.setMinRentalDays(r.minRentalDays() == null ? 1 : r.minRentalDays());
+        e.setDepositAmount(r.depositAmount());
+        e.setRentalConditions(r.rentalConditions() == null || r.rentalConditions().isBlank()
+                ? null : r.rentalConditions().trim());
+        Map<String, DeliveryZone> zones = new LinkedHashMap<>();
+        if (r.deliveryZones() != null) {
+            for (DeliveryZoneDto z : r.deliveryZones()) {
+                String code = z.code().trim().toUpperCase(Locale.ROOT);
+                if (!code.equalsIgnoreCase(e.getPickupCode())) {
+                    zones.putIfAbsent(code, new DeliveryZone(code, z.label().trim()));
+                }
+            }
+        }
+        e.getDeliveryZones().clear();
+        e.getDeliveryZones().addAll(zones.values());
     }
 
     public Object toView(CarOffer e, long clicks) {
@@ -82,6 +104,8 @@ public class CarOfferHandler implements OfferHandler<CarOffer, CarOfferRequest> 
                 e.getPickupCode(), e.getPickupLabel(),
                 e.getCategory(), e.getModel(), e.getSeats(), e.getDoors(), e.getBags(), e.getTransmission(),
                 e.isAirConditioning(), e.isUnlimitedMileage(), e.isFreeCancellation(), e.getMinDriverAge(),
-                e.getImageUrl(), e.getPrice(), e.getCurrency(), e.getDeeplinkUrl());
+                e.getImageUrl(), e.getPrice(), e.getCurrency(), e.getDeeplinkUrl(), e.getPriceHighSeason(),
+                e.getMinLicenseYears(), e.getMinRentalDays(), e.getDepositAmount(), e.getRentalConditions(),
+                e.getDeliveryZones().stream().map(z -> new DeliveryZoneDto(z.getCode(), z.getLabel())).toList());
     }
 }

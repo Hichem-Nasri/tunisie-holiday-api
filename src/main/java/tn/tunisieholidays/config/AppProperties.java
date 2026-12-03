@@ -5,7 +5,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 import java.util.List;
 
 @ConfigurationProperties(prefix = "app")
-public record AppProperties(Jwt jwt, Cors cors, Bootstrap bootstrap, Amadeus amadeus) {
+public record AppProperties(Jwt jwt, Cors cors, Bootstrap bootstrap, Amadeus amadeus, Booking booking, Stripe stripe,
+                            Mail mail) {
 
     public record Jwt(String secret, long expirationMinutes) {
     }
@@ -18,5 +19,19 @@ public record AppProperties(Jwt jwt, Cors cors, Bootstrap bootstrap, Amadeus ama
 
     public record Amadeus(boolean enabled, String baseUrl, String clientId, String clientSecret,
                           int maxResults, String bookingUrlTemplate) {
+    }
+
+    public record Booking(java.math.BigDecimal commissionRate, String publicUrl, String highSeasonStart,
+                          String highSeasonEnd) {
+    }
+
+    public record Stripe(String secretKey, String webhookSecret, String currency) {
+
+        public boolean enabled() {
+            return secretKey != null && !secretKey.isBlank();
+        }
+    }
+
+    public record Mail(String from, String notifyEmail) {
     }
 }

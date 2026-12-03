@@ -49,6 +49,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/search/**", "/api/destinations/**", "/api/airports/**",
                                 "/api/currencies", "/api/go/**", "/api/deals").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/alerts").permitAll()
+                        .requestMatchers("/api/bookings/**", "/api/bookings", "/api/payments/stripe/webhook").permitAll()
                         .requestMatchers("/actuator/health", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/partner/**").hasRole("PARTNER")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

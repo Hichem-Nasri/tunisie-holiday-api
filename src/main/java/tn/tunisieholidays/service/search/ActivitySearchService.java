@@ -59,6 +59,6 @@ public class ActivitySearchService {
         return new ActivityResult(o.getId(), o.getPartner().getName(), o.getTitle(), o.getCategory(),
                 o.getDestination().getName(), o.getDurationHours(), o.getMeetingPoint(), o.getDescription(),
                 o.getImageUrl(), perPerson, perPerson.multiply(BigDecimal.valueOf(participants)),
-                converter.target(), "/api/go/ACTIVITY/" + o.getId());
+                converter.target(), "/reserver/ACTIVITY/" + o.getId());
     }
 }
