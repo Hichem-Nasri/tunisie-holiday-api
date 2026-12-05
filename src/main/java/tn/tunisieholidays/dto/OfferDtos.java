@@ -18,6 +18,7 @@ import tn.tunisieholidays.domain.Hotel;
 import tn.tunisieholidays.domain.HotelType;
 import tn.tunisieholidays.domain.RentalType;
 import tn.tunisieholidays.domain.Transmission;
+import tn.tunisieholidays.dto.HotelDtos.RatePeriodDto;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -100,7 +101,7 @@ public final class OfferDtos {
             @NotBlank @Pattern(regexp = CURRENCY_PATTERN) String currency,
             @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl,
             @Min(1) @Max(500) Integer fleetSize,
-            @Size(max = 60) List<@Valid tn.tunisieholidays.dto.HotelDtos.RatePeriodDto> ratePeriods,
+            @Size(max = 60) List<@Valid RatePeriodDto> ratePeriods,
             @Min(0) @Max(20) Integer minLicenseYears,
             @Min(1) @Max(60) Integer minRentalDays,
             @PositiveOrZero BigDecimal depositAmount,
@@ -118,7 +119,7 @@ public final class OfferDtos {
                                Transmission transmission, boolean airConditioning, boolean unlimitedMileage,
                                boolean freeCancellation, int minDriverAge, String imageUrl, BigDecimal price,
                                String currency, String deeplinkUrl, int fleetSize,
-                               List<tn.tunisieholidays.dto.HotelDtos.RatePeriodDto> ratePeriods, int minLicenseYears, int minRentalDays, BigDecimal depositAmount,
+                               List<RatePeriodDto> ratePeriods, int minLicenseYears, int minRentalDays, BigDecimal depositAmount,
                                String rentalConditions, List<DeliveryZoneDto> deliveryZones) {
     }
 
