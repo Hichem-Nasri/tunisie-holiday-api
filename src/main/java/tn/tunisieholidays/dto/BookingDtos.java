@@ -28,7 +28,8 @@ public final class BookingDtos {
      * Paramètres du séjour ou de la location à chiffrer.
      */
     public record Stay(@NotNull LocalDate startDate, LocalDate endDate, LocalTime startTime, LocalTime endTime,
-                       @Min(1) @Max(30) Integer guests, @Min(1) @Max(10) Integer rooms, String pickupCode) {
+                       @Min(1) @Max(30) Integer guests, @Min(1) @Max(10) Integer rooms, String pickupCode,
+                       String returnCode) {
     }
 
     /**
@@ -39,7 +40,8 @@ public final class BookingDtos {
 
     public record QuoteView(OfferType offerType, Long offerId, String partnerName, String offerLabel,
                             String locationLabel, java.util.List<String> details, String imageUrl,
-                            java.util.List<PickupChoice> pickupChoices, String pickupCode, String conditions,
+                            java.util.List<PickupChoice> pickupChoices, String pickupCode, String returnCode,
+                            String conditions,
                             LocalDate startDate, LocalDate endDate, LocalTime startTime, LocalTime endTime,
                             int units, String unitLabel, int guests, Integer rooms, BigDecimal unitPrice,
                             BigDecimal totalAmount, String currency, boolean onlinePaymentAvailable,
@@ -50,6 +52,7 @@ public final class BookingDtos {
                                  LocalDate endDate, LocalTime startTime, LocalTime endTime,
                                  @Min(1) @Max(30) Integer guests, @Min(1) @Max(10) Integer rooms,
                                  @Size(max = 20) String pickupCode,
+                                 @Size(max = 20) String returnCode,
                                  @NotBlank @Size(max = 150) String customerName,
                                  @NotBlank @Email @Size(max = 180) String customerEmail,
                                  @NotBlank @Size(min = 6, max = 40) String customerPhone,
@@ -57,13 +60,13 @@ public final class BookingDtos {
                                  @NotNull PaymentMethod paymentMethod) {
 
         public Stay stay() {
-            return new Stay(startDate, endDate, startTime, endTime, guests, rooms, pickupCode);
+            return new Stay(startDate, endDate, startTime, endTime, guests, rooms, pickupCode, returnCode);
         }
     }
 
     public record BookingView(String reference, String accessToken, BookingStatus status, PaymentMethod paymentMethod,
                               PaymentStatus paymentStatus, OfferType offerType, Long offerId, String partnerName,
-                              String offerLabel, String locationLabel,
+                              String offerLabel, String locationLabel, String returnLabel,
                               LocalDate startDate, LocalDate endDate, LocalTime startTime, LocalTime endTime,
                               int units, int guests, Integer rooms, String customerName, BigDecimal unitPrice,
                               BigDecimal totalAmount, String currency, BigDecimal onlineAmount,
@@ -72,7 +75,7 @@ public final class BookingDtos {
 
     public record PartnerBookingView(Long id, String reference, BookingStatus status, PaymentMethod paymentMethod,
                                      PaymentStatus paymentStatus, OfferType offerType, String offerLabel,
-                                     String locationLabel, LocalDate startDate, LocalDate endDate,
+                                     String locationLabel, String returnLabel, LocalDate startDate, LocalDate endDate,
                                      LocalTime startTime, LocalTime endTime, int units, int guests, Integer rooms,
                                      String customerName, String customerEmail, String customerPhone,
                                      String customerMessage, BigDecimal totalAmount, String currency,

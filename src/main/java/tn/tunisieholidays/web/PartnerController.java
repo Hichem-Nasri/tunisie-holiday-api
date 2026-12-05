@@ -18,20 +18,16 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import tn.tunisieholidays.common.ApiException;
 import tn.tunisieholidays.domain.OfferType;
-import tn.tunisieholidays.domain.PartnerStatus;
 import tn.tunisieholidays.dto.AgencyDtos.AgencyRequest;
 import tn.tunisieholidays.dto.AgencyDtos.AgencyView;
 import tn.tunisieholidays.dto.BookingDtos.DecisionRequest;
 import tn.tunisieholidays.dto.BookingDtos.PartnerBookingView;
-import tn.tunisieholidays.dto.OfferDtos.HotelRequest;
-import tn.tunisieholidays.dto.OfferDtos.HotelView;
 import tn.tunisieholidays.dto.PartnerDtos.PartnerUpdateRequest;
 import tn.tunisieholidays.dto.PartnerDtos.PartnerView;
 import tn.tunisieholidays.dto.StatsDtos.PartnerStats;
 import tn.tunisieholidays.security.AuthPrincipal;
 import tn.tunisieholidays.service.booking.BookingService;
 import tn.tunisieholidays.service.partner.AgencyService;
-import tn.tunisieholidays.service.partner.HotelCatalogService;
 import tn.tunisieholidays.service.partner.PartnerOfferService;
 import tn.tunisieholidays.service.partner.PartnerService;
 
@@ -45,7 +41,6 @@ public class PartnerController {
 
     private final PartnerService partnerService;
     private final PartnerOfferService offerService;
-    private final HotelCatalogService hotelCatalogService;
     private final AgencyService agencyService;
     private final BookingService bookingService;
 
@@ -126,22 +121,6 @@ public class PartnerController {
     public void delete(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable OfferType type,
                        @PathVariable Long id) {
         offerService.delete(principal, type, id);
-    }
-
-    @GetMapping("/hotels")
-    public List<HotelView> hotels(@RequestParam(required = false) String q) {
-        return hotelCatalogService.search(q);
-    }
-
-    @PostMapping("/hotels")
-    @ResponseStatus(HttpStatus.CREATED)
-    public HotelView createHotel(@AuthenticationPrincipal AuthPrincipal principal,
-                                 @Valid @RequestBody HotelRequest request) {
-        PartnerView partner = partnerService.me(principal);
-        if (partner.status() != PartnerStatus.ACTIVE) {
-            throw ApiException.forbidden("Votre compte partenaire doit être validé avant d'ajouter un hôtel");
-        }
-        return hotelCatalogService.create(request);
     }
 
     @GetMapping("/agencies")

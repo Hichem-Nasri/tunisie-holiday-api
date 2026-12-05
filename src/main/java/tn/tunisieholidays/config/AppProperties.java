@@ -6,7 +6,7 @@ import java.util.List;
 
 @ConfigurationProperties(prefix = "app")
 public record AppProperties(Jwt jwt, Cors cors, Bootstrap bootstrap, Amadeus amadeus, Booking booking, Stripe stripe,
-                            Mail mail) {
+                            Mail mail, Media media) {
 
     public record Jwt(String secret, long expirationMinutes) {
     }
@@ -21,8 +21,10 @@ public record AppProperties(Jwt jwt, Cors cors, Bootstrap bootstrap, Amadeus ama
                           int maxResults, String bookingUrlTemplate) {
     }
 
-    public record Booking(java.math.BigDecimal commissionRate, String publicUrl, String highSeasonStart,
-                          String highSeasonEnd) {
+    public record Booking(java.math.BigDecimal commissionRate, String publicUrl) {
+    }
+
+    public record Media(String dir, long maxBytes) {
     }
 
     public record Stripe(String secretKey, String webhookSecret, String currency) {

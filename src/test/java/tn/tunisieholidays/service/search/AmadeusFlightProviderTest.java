@@ -40,7 +40,7 @@ class AmadeusFlightProviderTest {
     void mapsAmadeusOffersPerPerson() throws Exception {
         AppProperties properties = new AppProperties(null, null, null,
                 new AppProperties.Amadeus(true, "https://test.api.amadeus.com", "id", "secret", 10, "https://x/{origin}"),
-                null, null, null);
+                null, null, null, null);
         AmadeusFlightProvider provider = new AmadeusFlightProvider(properties, RestClient.builder());
         FlightCriteria criteria = new FlightCriteria("PAR", "DJE", Set.of("ORY", "CDG"), Set.of("DJE"),
                 LocalDate.of(2026, 6, 12), LocalDate.of(2026, 6, 21), 2, Cabin.ECONOMY);

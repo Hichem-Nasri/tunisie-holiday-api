@@ -9,12 +9,15 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -71,8 +74,13 @@ public class CarOffer extends BaseOffer {
     @Column(length = 500)
     private String imageUrl;
 
-    @Column(precision = 12, scale = 2)
-    private BigDecimal priceHighSeason;
+    @Column(nullable = false)
+    private int fleetSize = 1;
+
+    @ElementCollection
+    @CollectionTable(name = "car_rate_periods", joinColumns = @JoinColumn(name = "car_offer_id"))
+    @OrderBy("startDate")
+    private List<RatePeriod> ratePeriods = new ArrayList<>();
 
     @Column(nullable = false)
     private int minLicenseYears = 2;

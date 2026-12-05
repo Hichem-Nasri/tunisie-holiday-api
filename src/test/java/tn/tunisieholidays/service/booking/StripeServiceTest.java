@@ -19,7 +19,7 @@ class StripeServiceTest {
     private static final String SECRET = "whsec_test";
 
     private final StripeService stripe = new StripeService(new AppProperties(null, null, null, null, null,
-            new AppProperties.Stripe("sk_test_x", SECRET, "EUR"), null), new ObjectMapper());
+            new AppProperties.Stripe("sk_test_x", SECRET, "EUR"), null, null), new ObjectMapper());
 
     private static String sign(String payload, long timestamp) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");

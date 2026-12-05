@@ -35,7 +35,8 @@ public final class SearchDtos {
     }
 
     public record HotelOption(Long offerId, String partnerName, Board board, String roomType, BigDecimal pricePerNight,
-                              BigDecimal totalPrice, String currency, boolean freeCancellation, String redirectUrl) {
+                              BigDecimal totalPrice, String currency, boolean freeCancellation, String redirectUrl,
+                              tn.tunisieholidays.domain.RoomCategory category, int capacity, int available) {
     }
 
     public record HotelResult(Long hotelId, String name, HotelType type, int stars, String destination,
@@ -52,15 +53,15 @@ public final class SearchDtos {
                             String openingHours, BigDecimal pricePerDay, BigDecimal totalPrice, String currency,
                             String redirectUrl, int minLicenseYears, int minRentalDays, BigDecimal depositAmount,
                             String rentalConditions, List<String> deliveryZones, boolean delivered,
-                            boolean seasonalPricing) {
+                            boolean seasonalPricing, String returnLabel) {
     }
 
     public record PickupLocation(String code, String label) {
     }
 
     public record RentalResult(Long offerId, String partnerName, String title, RentalType type, String destination,
-                               int capacity, int bedrooms, int bathrooms, boolean pool, boolean wifi,
-                               boolean seaView, int minNights, String description, String imageUrl,
+                               int capacity, int bedrooms, int bathrooms, Set<String> amenities,
+                               int minNights, String description, String imageUrl,
                                BigDecimal pricePerNight, BigDecimal totalPrice, String currency, String redirectUrl) {
     }
 

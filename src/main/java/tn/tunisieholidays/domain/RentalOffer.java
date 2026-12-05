@@ -1,6 +1,8 @@
 package tn.tunisieholidays.domain;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -10,6 +12,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.util.HashSet;
+import java.util.Set;
 
 @Getter
 @Setter
@@ -38,15 +43,6 @@ public class RentalOffer extends BaseOffer {
     private int bathrooms;
 
     @Column(nullable = false)
-    private boolean pool;
-
-    @Column(nullable = false)
-    private boolean wifi;
-
-    @Column(nullable = false)
-    private boolean seaView;
-
-    @Column(nullable = false)
     private int minNights;
 
     @Column(columnDefinition = "text")
@@ -54,4 +50,9 @@ public class RentalOffer extends BaseOffer {
 
     @Column(length = 500)
     private String imageUrl;
+
+    @ElementCollection
+    @CollectionTable(name = "rental_amenities", joinColumns = @JoinColumn(name = "rental_offer_id"))
+    @Column(name = "amenity", nullable = false, length = 40)
+    private Set<String> amenities = new HashSet<>();
 }

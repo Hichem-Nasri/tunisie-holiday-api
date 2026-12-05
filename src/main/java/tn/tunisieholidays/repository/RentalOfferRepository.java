@@ -1,12 +1,15 @@
 package tn.tunisieholidays.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import tn.tunisieholidays.domain.PartnerStatus;
 import tn.tunisieholidays.domain.RentalOffer;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface RentalOfferRepository extends JpaRepository<RentalOffer, Long> {
 
@@ -21,4 +24,8 @@ public interface RentalOfferRepository extends JpaRepository<RentalOffer, Long> 
     List<RentalOffer> findByPartnerId(@Param("partnerId") Long partnerId);
 
     long countByPartnerId(Long partnerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select r from RentalOffer r where r.id = :id")
+    Optional<RentalOffer> lockById(@Param("id") Long id);
 }

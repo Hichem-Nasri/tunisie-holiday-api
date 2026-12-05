@@ -12,6 +12,7 @@ import tn.tunisieholidays.domain.Cabin;
 import tn.tunisieholidays.domain.CarCategory;
 import tn.tunisieholidays.domain.HotelType;
 import tn.tunisieholidays.domain.RentalType;
+import tn.tunisieholidays.domain.RoomCategory;
 import tn.tunisieholidays.domain.Transmission;
 import tn.tunisieholidays.dto.SearchDtos.ActivityResult;
 import tn.tunisieholidays.dto.SearchDtos.CarResult;
@@ -75,9 +76,10 @@ public class SearchController {
             @RequestParam(required = false) Set<String> amenities,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(defaultValue = "false") boolean freeCancellation,
+            @RequestParam(required = false) Set<RoomCategory> roomCategories,
             @RequestParam(defaultValue = "RECOMMENDED") HotelSearchService.Sort sort) {
         return hotelSearchService.search(new HotelSearchService.Criteria(q, checkIn, checkOut, adults, children,
-                rooms, currency, stars, boards, types, amenities, maxPrice, freeCancellation, hotelId, sort));
+                rooms, currency, stars, boards, types, amenities, maxPrice, freeCancellation, hotelId, roomCategories, sort));
     }
 
     @GetMapping("/cars/locations")
@@ -88,6 +90,7 @@ public class SearchController {
     @GetMapping("/cars")
     public SearchResponse<CarResult> cars(
             @RequestParam String location,
+            @RequestParam(required = false) String returnLocation,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime pickupAt,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime dropoffAt,
             @RequestParam(defaultValue = "30") int driverAge,
@@ -96,8 +99,8 @@ public class SearchController {
             @RequestParam(required = false) Transmission transmission,
             @RequestParam(defaultValue = "false") boolean freeCancellation,
             @RequestParam(required = false) BigDecimal maxPrice) {
-        return carSearchService.search(new CarSearchService.Criteria(location, pickupAt, dropoffAt, driverAge,
-                currency, categories, transmission, freeCancellation, maxPrice));
+        return carSearchService.search(new CarSearchService.Criteria(location, returnLocation, pickupAt, dropoffAt,
+                driverAge, currency, categories, transmission, freeCancellation, maxPrice));
     }
 
     @GetMapping("/rentals")
@@ -108,11 +111,10 @@ public class SearchController {
             @RequestParam(defaultValue = "2") int guests,
             @RequestParam(defaultValue = "TND") String currency,
             @RequestParam(required = false) Set<RentalType> types,
-            @RequestParam(defaultValue = "false") boolean pool,
-            @RequestParam(defaultValue = "false") boolean seaView,
+            @RequestParam(required = false) Set<String> amenities,
             @RequestParam(required = false) BigDecimal maxPrice) {
         return rentalSearchService.search(new RentalSearchService.Criteria(q, checkIn, checkOut, guests, currency,
-                types, pool, seaView, maxPrice));
+                types, amenities, maxPrice));
     }
 
     @GetMapping("/activities")

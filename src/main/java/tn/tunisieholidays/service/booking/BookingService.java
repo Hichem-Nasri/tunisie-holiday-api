@@ -9,18 +9,19 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.tunisieholidays.common.ApiException;
 import tn.tunisieholidays.config.AppProperties;
 import tn.tunisieholidays.domain.ActivityOffer;
-import tn.tunisieholidays.domain.BaseOffer;
 import tn.tunisieholidays.domain.Booking;
 import tn.tunisieholidays.domain.BookingStatus;
 import tn.tunisieholidays.domain.CarOffer;
 import tn.tunisieholidays.domain.DeliveryZone;
-import tn.tunisieholidays.domain.HotelOffer;
+import tn.tunisieholidays.domain.Hotel;
+import tn.tunisieholidays.domain.HotelStatus;
 import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.Partner;
 import tn.tunisieholidays.domain.PartnerStatus;
 import tn.tunisieholidays.domain.PaymentMethod;
 import tn.tunisieholidays.domain.PaymentStatus;
 import tn.tunisieholidays.domain.RentalOffer;
+import tn.tunisieholidays.domain.RoomType;
 import tn.tunisieholidays.dto.BookingDtos.AdminBookingView;
 import tn.tunisieholidays.dto.BookingDtos.AdminBookings;
 import tn.tunisieholidays.dto.BookingDtos.BookingRequest;
@@ -33,12 +34,13 @@ import tn.tunisieholidays.dto.BookingDtos.Stay;
 import tn.tunisieholidays.repository.ActivityOfferRepository;
 import tn.tunisieholidays.repository.BookingRepository;
 import tn.tunisieholidays.repository.CarOfferRepository;
-import tn.tunisieholidays.repository.HotelOfferRepository;
 import tn.tunisieholidays.repository.RentalOfferRepository;
+import tn.tunisieholidays.repository.RoomTypeRepository;
 import tn.tunisieholidays.security.AuthPrincipal;
 import tn.tunisieholidays.service.ClickService;
 import tn.tunisieholidays.service.CurrencyService;
-import tn.tunisieholidays.service.search.CarPricing;
+import tn.tunisieholidays.service.hotel.Inventory;
+import tn.tunisieholidays.service.search.RatePricing;
 import tn.tunisieholidays.service.search.Stays;
 
 import java.math.BigDecimal;
@@ -75,10 +77,10 @@ public class BookingService {
 
     private final BookingRepository bookingRepository;
     private final CarOfferRepository carRepository;
-    private final HotelOfferRepository hotelRepository;
+    private final RoomTypeRepository roomTypeRepository;
     private final RentalOfferRepository rentalRepository;
     private final ActivityOfferRepository activityRepository;
-    private final CarPricing carPricing;
+    private final Inventory inventory;
     private final CurrencyService currencyService;
     private final StripeService stripe;
     private final BookingMailer mailer;
@@ -88,8 +90,9 @@ public class BookingService {
     /**
      * Prix détaillé d'une offre pour un séjour donné, dans la devise de l'offre.
      */
-    private record Priced(BaseOffer offer, Partner partner, String label, String locationLabel, List<String> details,
-                          String imageUrl, List<PickupChoice> pickupChoices, String pickupCode, String conditions,
+    private record Priced(boolean active, Partner partner, String label, String locationLabel, String returnLabel,
+                          List<String> details, String imageUrl, List<PickupChoice> pickupChoices, String pickupCode,
+                          String returnCode, String conditions,
                           LocalDate startDate, LocalDate endDate, LocalTime startTime, LocalTime endTime, int units,
                           String unitLabel, int guests, Integer rooms, BigDecimal total, String currency) {
 
@@ -100,23 +103,23 @@ public class BookingService {
 
     @Transactional
     public QuoteView quote(OfferType type, Long offerId, Stay stay, boolean track, HttpServletRequest request) {
-        Priced p = price(type, offerId, stay);
+        Priced p = price(type, offerId, stay, false);
         if (track) {
             clickService.recordBookingView(type, offerId, p.partner().getId(), request);
         }
         BigDecimal online = onlineAmount(p.total(), p.currency());
         return new QuoteView(type, offerId, p.partner().getName(), p.label(), p.locationLabel(), p.details(),
-                p.imageUrl(), p.pickupChoices(), p.pickupCode(), p.conditions(), p.startDate(), p.endDate(),
+                p.imageUrl(), p.pickupChoices(), p.pickupCode(), p.returnCode(), p.conditions(), p.startDate(), p.endDate(),
                 p.startTime(), p.endTime(), p.units(), p.unitLabel(), p.guests(), p.rooms(), p.unitPrice(),
                 p.total(), p.currency(), stripe.enabled(), online, online == null ? null : stripe.currency());
     }
 
     @Transactional
     public BookingView create(BookingRequest r) {
-        Priced p = price(r.offerType(), r.offerId(), r.stay());
         if (r.paymentMethod() == PaymentMethod.ONLINE && !stripe.enabled()) {
             throw ApiException.badRequest("Le paiement en ligne n'est pas encore disponible, choisissez le paiement sur place");
         }
+        Priced p = price(r.offerType(), r.offerId(), r.stay(), true);
         Booking b = new Booking();
         b.setReference(newReference());
         b.setAccessToken(HexFormat.of().formatHex(randomBytes(24)));
@@ -125,6 +128,7 @@ public class BookingService {
         b.setPartner(p.partner());
         b.setOfferLabel(truncate(p.label(), 250));
         b.setLocationLabel(p.locationLabel() == null ? null : truncate(p.locationLabel(), 250));
+        b.setReturnLabel(p.returnLabel() == null ? null : truncate(p.returnLabel(), 250));
         b.setStartDate(p.startDate());
         b.setEndDate(p.endDate());
         b.setStartTime(p.startTime());
@@ -319,18 +323,24 @@ public class BookingService {
         b.setSettledAt(b.getSettledAt() == null ? Instant.now() : null);
     }
 
-    private Priced price(OfferType type, Long offerId, Stay stay) {
+    private Priced price(OfferType type, Long offerId, Stay stay, boolean lock) {
         if (stay == null || stay.startDate() == null) {
             throw ApiException.badRequest("La date est obligatoire");
         }
+        if (stay.startDate().isBefore(LocalDate.now())) {
+            throw ApiException.badRequest("La date est passée");
+        }
         Priced p = switch (type) {
-            case CAR -> priceCar(carRepository.findById(offerId).orElseThrow(this::offerNotFound), stay);
-            case HOTEL -> priceHotel(hotelRepository.findById(offerId).orElseThrow(this::offerNotFound), stay);
-            case RENTAL -> priceRental(rentalRepository.findById(offerId).orElseThrow(this::offerNotFound), stay);
+            case CAR -> priceCar((lock ? carRepository.lockById(offerId) : carRepository.findById(offerId))
+                    .orElseThrow(this::offerNotFound), stay);
+            case HOTEL -> priceHotel((lock ? roomTypeRepository.lockById(offerId) : roomTypeRepository.findById(offerId))
+                    .orElseThrow(this::offerNotFound), stay);
+            case RENTAL -> priceRental((lock ? rentalRepository.lockById(offerId) : rentalRepository.findById(offerId))
+                    .orElseThrow(this::offerNotFound), stay);
             case ACTIVITY -> priceActivity(activityRepository.findById(offerId).orElseThrow(this::offerNotFound), stay);
             default -> throw ApiException.badRequest("Ce type d'offre ne se réserve pas sur le site");
         };
-        if (!p.offer().isActive() || p.partner().getStatus() != PartnerStatus.ACTIVE) {
+        if (!p.active() || p.partner() == null || p.partner().getStatus() != PartnerStatus.ACTIVE) {
             throw ApiException.badRequest("Cette offre n'est plus disponible");
         }
         return p;
@@ -353,12 +363,15 @@ public class BookingService {
         for (DeliveryZone z : o.getDeliveryZones()) {
             choices.add(new PickupChoice(z.getCode().toUpperCase(Locale.ROOT), z.getLabel(), true));
         }
-        PickupChoice chosen = choices.get(0);
-        if (s.pickupCode() != null && !s.pickupCode().isBlank()) {
-            chosen = choices.stream().filter(c -> c.code().equalsIgnoreCase(s.pickupCode().trim())).findFirst()
-                    .orElseThrow(() -> ApiException.badRequest("Ce lieu de prise en charge n'est pas proposé pour ce véhicule"));
+        PickupChoice pickup = choose(choices, s.pickupCode(), "Ce lieu de prise en charge n'est pas proposé pour ce véhicule");
+        PickupChoice drop = s.returnCode() == null || s.returnCode().isBlank() ? pickup
+                : choose(choices, s.returnCode(), "Ce lieu de restitution n'est pas proposé pour ce véhicule");
+        int free = inventory.freeCars(List.of(o), s.startDate(), s.endDate()).getOrDefault(o.getId(), 0);
+        if (free < 1) {
+            throw ApiException.badRequest("Ce véhicule n'est plus disponible pour ces dates");
         }
-        String location = chosen.delivery() ? "Livraison : " + chosen.label() : "Retrait en agence : " + chosen.label();
+        String location = (pickup.delivery() ? "Livraison : " : "Retrait en agence : ") + pickup.label();
+        String returnLabel = (drop.delivery() ? "Reprise : " : "Retour en agence : ") + drop.label();
         List<String> details = new ArrayList<>();
         details.add(o.getCategory().name().charAt(0) + o.getCategory().name().substring(1).toLowerCase(Locale.ROOT)
                 + " · " + (o.getTransmission().name().equals("AUTOMATIC") ? "Automatique" : "Manuelle")
@@ -372,31 +385,51 @@ public class BookingService {
             details.add("Caution : " + o.getDepositAmount().setScale(0, RoundingMode.HALF_UP) + " " + o.getCurrency());
         }
         details.add(o.isUnlimitedMileage() ? "Kilométrage illimité" : "Kilométrage limité");
-        if (o.getPriceHighSeason() != null) {
-            details.add("Tarif été " + o.getPriceHighSeason().setScale(0, RoundingMode.HALF_UP) + " " + o.getCurrency()
-                    + "/jour · hiver " + o.getPrice().setScale(0, RoundingMode.HALF_UP) + " " + o.getCurrency() + "/jour");
+        if (!o.getRatePeriods().isEmpty()) {
+            details.add("Tarif saisonnier appliqué jour par jour");
         }
-        BigDecimal total = carPricing.total(o, s.startDate(), days);
-        return new Priced(o, o.getPartner(), o.getModel() + " ou similaire", location, details, o.getImageUrl(),
-                choices, chosen.code(), o.getRentalConditions(), s.startDate(), s.endDate(), startTime, endTime,
-                days, "jour", 1, null, total, o.getCurrency());
+        BigDecimal total = RatePricing.total(o.getPrice(), o.getRatePeriods(), s.startDate(), days);
+        return new Priced(o.isActive(), o.getPartner(), o.getModel() + " ou similaire", location, returnLabel, details,
+                o.getImageUrl(), choices, pickup.code(), drop.code(), o.getRentalConditions(), s.startDate(),
+                s.endDate(), startTime, endTime, days, "jour", 1, null, total, o.getCurrency());
     }
 
-    private Priced priceHotel(HotelOffer o, Stay s) {
+    private PickupChoice choose(List<PickupChoice> choices, String code, String error) {
+        if (code == null || code.isBlank()) {
+            return choices.get(0);
+        }
+        return choices.stream().filter(c -> c.code().equalsIgnoreCase(code.trim())).findFirst()
+                .orElseThrow(() -> ApiException.badRequest(error));
+    }
+
+    private Priced priceHotel(RoomType room, Stay s) {
+        Hotel h = room.getHotel();
         int nights = Stays.nights(s.startDate(), s.endDate());
         int rooms = s.rooms() == null ? 1 : s.rooms();
         int guests = s.guests() == null ? 2 : s.guests();
-        if (guests > o.getMaxGuests() * rooms) {
-            throw ApiException.badRequest("Trop de voyageurs pour ce type de chambre");
+        if (guests > room.getCapacity() * rooms) {
+            throw ApiException.badRequest("Trop de voyageurs : " + room.getName() + " accueille " + room.getCapacity()
+                    + " personne(s) par chambre");
         }
-        BigDecimal total = o.getPrice().multiply(BigDecimal.valueOf((long) nights * rooms)).setScale(2, RoundingMode.HALF_UP);
-        var h = o.getHotel();
-        List<String> details = List.of(o.getRoomType() + " · " + board(o.getBoard().name()),
-                rooms + " chambre" + (rooms > 1 ? "s" : "") + " · " + guests + " voyageur" + (guests > 1 ? "s" : ""),
-                o.isFreeCancellation() ? "Annulation gratuite" : "Non remboursable");
-        return new Priced(o, o.getPartner(), h.getName() + " — " + o.getRoomType(), h.getDestination().getName(),
-                details, h.getImageUrl(), List.of(), null, null, s.startDate(), s.endDate(), null, null, nights,
-                "nuit", guests, rooms, total, o.getCurrency());
+        int free = inventory.freeRooms(List.of(room), s.startDate(), s.endDate()).getOrDefault(room.getId(), 0);
+        if (free < rooms) {
+            throw ApiException.badRequest(free == 0 ? "Plus de chambre de ce type disponible pour ces dates"
+                    : "Seulement " + free + " chambre(s) de ce type disponible(s) pour ces dates");
+        }
+        BigDecimal perRoom = RatePricing.total(room.getPrice(), room.getRatePeriods(), s.startDate(), nights);
+        BigDecimal total = perRoom.multiply(BigDecimal.valueOf(rooms)).setScale(2, RoundingMode.HALF_UP);
+        List<String> details = new ArrayList<>();
+        details.add(room.getName() + " · " + board(room.getBoard().name()));
+        details.add(rooms + " chambre" + (rooms > 1 ? "s" : "") + " · " + guests + " voyageur" + (guests > 1 ? "s" : ""));
+        details.add(room.isFreeCancellation() ? "Annulation gratuite" : "Non remboursable");
+        if (h.getCheckInTime() != null || h.getCheckOutTime() != null) {
+            details.add("Arrivée " + (h.getCheckInTime() == null ? "—" : "dès " + h.getCheckInTime())
+                    + " · départ " + (h.getCheckOutTime() == null ? "—" : "avant " + h.getCheckOutTime()));
+        }
+        boolean active = room.isActive() && h.getStatus() == HotelStatus.PUBLISHED;
+        return new Priced(active, h.getOwner(), h.getName() + " — " + room.getName(), h.getDestination().getName(),
+                null, details, h.getImageUrl(), List.of(), null, null, h.getPracticalInfo(), s.startDate(),
+                s.endDate(), null, null, nights * rooms, "nuit", guests, rooms, total, room.getCurrency());
     }
 
     private Priced priceRental(RentalOffer o, Stay s) {
@@ -408,18 +441,19 @@ public class BookingService {
         if (guests > o.getCapacity()) {
             throw ApiException.badRequest("Ce logement accueille au maximum " + o.getCapacity() + " personnes");
         }
+        if (inventory.freeUnits(OfferType.RENTAL, Map.of(o.getId(), 1), s.startDate(), s.endDate())
+                .getOrDefault(o.getId(), 0) < 1) {
+            throw ApiException.badRequest("Ce logement est déjà réservé sur ces dates");
+        }
         BigDecimal total = o.getPrice().multiply(BigDecimal.valueOf(nights)).setScale(2, RoundingMode.HALF_UP);
         List<String> details = List.of(o.getBedrooms() + " chambre(s) · " + o.getBathrooms() + " salle(s) de bain",
                 "Jusqu'à " + o.getCapacity() + " personnes");
-        return new Priced(o, o.getPartner(), o.getTitle(), o.getDestination().getName(), details, o.getImageUrl(),
-                List.of(), null, null, s.startDate(), s.endDate(), null, null, nights, "nuit", guests, null, total,
-                o.getCurrency());
+        return new Priced(o.isActive(), o.getPartner(), o.getTitle(), o.getDestination().getName(), null, details,
+                o.getImageUrl(), List.of(), null, null, null, s.startDate(), s.endDate(), null, null, nights, "nuit",
+                guests, null, total, o.getCurrency());
     }
 
     private Priced priceActivity(ActivityOffer o, Stay s) {
-        if (s.startDate().isBefore(LocalDate.now())) {
-            throw ApiException.badRequest("La date est passée");
-        }
         int participants = s.guests() == null ? 1 : s.guests();
         BigDecimal total = o.getPrice().multiply(BigDecimal.valueOf(participants)).setScale(2, RoundingMode.HALF_UP);
         List<String> details = new ArrayList<>();
@@ -429,9 +463,9 @@ public class BookingService {
         if (o.getMeetingPoint() != null) {
             details.add("Rendez-vous : " + o.getMeetingPoint());
         }
-        return new Priced(o, o.getPartner(), o.getTitle(), o.getDestination().getName(), details, o.getImageUrl(),
-                List.of(), null, null, s.startDate(), null, s.startTime(), null, participants, "personne",
-                participants, null, total, o.getCurrency());
+        return new Priced(o.isActive(), o.getPartner(), o.getTitle(), o.getDestination().getName(), null, details,
+                o.getImageUrl(), List.of(), null, null, null, s.startDate(), null, s.startTime(), null, participants,
+                "personne", participants, null, total, o.getCurrency());
     }
 
     private String startCheckout(Booking b) {
@@ -481,7 +515,7 @@ public class BookingService {
     private BookingView toView(Booking b, String checkoutUrl) {
         return new BookingView(b.getReference(), b.getAccessToken(), b.getStatus(), b.getPaymentMethod(),
                 b.getPaymentStatus(), b.getOfferType(), b.getOfferId(), b.getPartner().getName(), b.getOfferLabel(),
-                b.getLocationLabel(), b.getStartDate(), b.getEndDate(), b.getStartTime(), b.getEndTime(),
+                b.getLocationLabel(), b.getReturnLabel(), b.getStartDate(), b.getEndDate(), b.getStartTime(), b.getEndTime(),
                 b.getUnits(), b.getGuests(), b.getRooms(), b.getCustomerName(), b.getUnitPrice(), b.getTotalAmount(),
                 b.getCurrency(), b.getOnlineAmount(), b.getOnlineCurrency(), b.getPartnerNote(), b.getCreatedAt(),
                 checkoutUrl);
@@ -490,7 +524,8 @@ public class BookingService {
     private PartnerBookingView toPartnerView(Booking b) {
         boolean contact = CONTACT_VISIBLE.contains(b.getStatus());
         return new PartnerBookingView(b.getId(), b.getReference(), b.getStatus(), b.getPaymentMethod(),
-                b.getPaymentStatus(), b.getOfferType(), b.getOfferLabel(), b.getLocationLabel(), b.getStartDate(),
+                b.getPaymentStatus(), b.getOfferType(), b.getOfferLabel(), b.getLocationLabel(), b.getReturnLabel(),
+                b.getStartDate(),
                 b.getEndDate(), b.getStartTime(), b.getEndTime(), b.getUnits(), b.getGuests(), b.getRooms(),
                 b.getCustomerName(), contact ? b.getCustomerEmail() : null, contact ? b.getCustomerPhone() : null,
                 b.getCustomerMessage(), b.getTotalAmount(), b.getCurrency(), b.getCommissionAmount(),

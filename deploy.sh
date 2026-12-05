@@ -139,8 +139,6 @@ ensure_env() {
 }
 ensure_env PUBLIC_URL "$DEFAULT_PUBLIC_URL"
 ensure_env BOOKING_COMMISSION_RATE "0.07"
-ensure_env HIGH_SEASON_START "06-01"
-ensure_env HIGH_SEASON_END "09-30"
 ensure_env STRIPE_SECRET_KEY ""
 ensure_env STRIPE_WEBHOOK_SECRET ""
 ensure_env STRIPE_CURRENCY "EUR"

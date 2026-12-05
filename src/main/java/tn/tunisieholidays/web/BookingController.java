@@ -45,10 +45,11 @@ public class BookingController {
                            @RequestParam(required = false) Integer guests,
                            @RequestParam(required = false) Integer rooms,
                            @RequestParam(required = false) String pickupCode,
+                           @RequestParam(required = false) String returnCode,
                            @RequestParam(defaultValue = "false") boolean track,
                            HttpServletRequest request) {
         return bookingService.quote(type, offerId,
-                new Stay(startDate, endDate, startTime, endTime, guests, rooms, pickupCode), track, request);
+                new Stay(startDate, endDate, startTime, endTime, guests, rooms, pickupCode, returnCode), track, request);
     }
 
     @PostMapping("/api/bookings")
