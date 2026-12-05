@@ -61,6 +61,7 @@ public class RoomType extends BaseEntity {
     @Column(columnDefinition = "text")
     private String description;
 
+    @Column(name = "size_m2")
     private Integer sizeM2;
 
     @Column(nullable = false)
