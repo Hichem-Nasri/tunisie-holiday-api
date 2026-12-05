@@ -19,6 +19,7 @@ public class HotelCatalogService {
 
     private final HotelRepository repository;
     private final DestinationService destinationService;
+    private final tn.tunisieholidays.repository.PartnerRepository partnerRepository;
 
     @Transactional(readOnly = true)
     public List<HotelView> search(String query) {
@@ -26,6 +27,20 @@ public class HotelCatalogService {
                 ? repository.findAllWithDestination()
                 : repository.search(query.trim());
         return hotels.stream().map(HotelView::of).toList();
+    }
+
+    /**
+     * Attribue un hôtel à un partenaire hôtelier (ou le retire de tout partenaire), et fixe sa visibilité.
+     */
+    @Transactional
+    public HotelView assign(Long id, Long ownerId, tn.tunisieholidays.domain.HotelStatus status) {
+        Hotel hotel = repository.findById(id).orElseThrow(() -> ApiException.notFound("Hôtel introuvable"));
+        hotel.setOwner(ownerId == null ? null : partnerRepository.findById(ownerId)
+                .orElseThrow(() -> ApiException.badRequest("Partenaire introuvable")));
+        if (status != null) {
+            hotel.setStatus(status);
+        }
+        return HotelView.of(hotel);
     }
 
     @Transactional

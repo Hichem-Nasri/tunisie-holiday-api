@@ -20,6 +20,10 @@ spring:
   flyway:
     enabled: true
     locations: ${FLYWAY_LOCATIONS:classpath:db/migration,classpath:db/demo}
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
   mail:
     host: ${MAIL_HOST:}
     port: ${MAIL_PORT:465}
@@ -72,8 +76,9 @@ app:
   booking:
     commission-rate: ${BOOKING_COMMISSION_RATE:0.07}
     public-url: ${PUBLIC_URL:http://localhost:4200}
-    high-season-start: ${HIGH_SEASON_START:06-01}
-    high-season-end: ${HIGH_SEASON_END:09-30}
+  media:
+    dir: ${MEDIA_DIR:./data/media}
+    max-bytes: ${MEDIA_MAX_BYTES:8388608}
   stripe:
     secret-key: ${STRIPE_SECRET_KEY:}
     webhook-secret: ${STRIPE_WEBHOOK_SECRET:}

@@ -6,19 +6,23 @@ import org.springframework.transaction.annotation.Transactional;
 import tn.tunisieholidays.common.ApiException;
 import tn.tunisieholidays.domain.Board;
 import tn.tunisieholidays.domain.Hotel;
-import tn.tunisieholidays.domain.HotelOffer;
+import tn.tunisieholidays.domain.HotelStatus;
 import tn.tunisieholidays.domain.HotelType;
 import tn.tunisieholidays.domain.PartnerStatus;
+import tn.tunisieholidays.domain.RoomCategory;
+import tn.tunisieholidays.domain.RoomType;
 import tn.tunisieholidays.dto.SearchDtos.HotelOption;
 import tn.tunisieholidays.dto.SearchDtos.HotelResult;
 import tn.tunisieholidays.dto.SearchDtos.SearchResponse;
-import tn.tunisieholidays.repository.HotelOfferRepository;
 import tn.tunisieholidays.repository.HotelRepository;
-import tn.tunisieholidays.service.CurrencyService;
+import tn.tunisieholidays.repository.RoomTypeRepository;
 import tn.tunisieholidays.service.CurrencyService.Converter;
+import tn.tunisieholidays.service.CurrencyService;
 import tn.tunisieholidays.service.DestinationService;
+import tn.tunisieholidays.service.hotel.Inventory;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -34,15 +38,16 @@ public class HotelSearchService {
 
     public enum Sort { RECOMMENDED, PRICE, RATING, STARS }
 
-    private final HotelOfferRepository offerRepository;
+    private final RoomTypeRepository roomTypeRepository;
     private final HotelRepository hotelRepository;
     private final DestinationService destinationService;
     private final CurrencyService currencyService;
+    private final Inventory inventory;
 
     public record Criteria(String query, LocalDate checkIn, LocalDate checkOut, int adults, int children, int rooms,
                            String currency, Set<Integer> stars, Set<Board> boards, Set<HotelType> types,
                            Set<String> amenities, BigDecimal maxPricePerNight, boolean freeCancellationOnly,
-                           Long hotelId, Sort sort) {
+                           Long hotelId, Set<RoomCategory> roomCategories, Sort sort) {
     }
 
     @Transactional(readOnly = true)
@@ -52,25 +57,35 @@ public class HotelSearchService {
             throw ApiException.badRequest("Nombre de voyageurs ou de chambres invalide");
         }
         Converter converter = currencyService.converter(c.currency());
-        List<HotelOffer> offers = loadOffers(c);
-        int guestsPerRoom = (int) Math.ceil((double) (c.adults() + c.children()) / c.rooms());
+        int guests = c.adults() + c.children();
+        List<RoomType> roomTypes = loadRoomTypes(c);
+        Map<Long, Integer> free = inventory.freeRooms(roomTypes, c.checkIn(), c.checkOut());
 
-        Map<Hotel, List<HotelOffer>> byHotel = new LinkedHashMap<>();
-        for (HotelOffer o : offers) {
-            if (o.getMaxGuests() < guestsPerRoom) {
+        Map<Hotel, List<HotelOption>> byHotel = new LinkedHashMap<>();
+        for (RoomType r : roomTypes) {
+            if (r.getCapacity() * c.rooms() < guests || free.getOrDefault(r.getId(), 0) < c.rooms()) {
                 continue;
             }
-            if (c.boards() != null && !c.boards().isEmpty() && !c.boards().contains(o.getBoard())) {
+            if (c.roomCategories() != null && !c.roomCategories().isEmpty() && !c.roomCategories().contains(r.getCategory())) {
                 continue;
             }
-            if (c.freeCancellationOnly() && !o.isFreeCancellation()) {
+            if (c.boards() != null && !c.boards().isEmpty() && !c.boards().contains(r.getBoard())) {
                 continue;
             }
-            byHotel.computeIfAbsent(o.getHotel(), h -> new ArrayList<>()).add(o);
+            if (c.freeCancellationOnly() && !r.isFreeCancellation()) {
+                continue;
+            }
+            BigDecimal stay = RatePricing.total(r.getPrice(), r.getRatePeriods(), c.checkIn(), nights);
+            BigDecimal total = converter.convert(stay.multiply(BigDecimal.valueOf(c.rooms())), r.getCurrency());
+            BigDecimal perNight = total.divide(BigDecimal.valueOf((long) nights * c.rooms()), 2, RoundingMode.HALF_UP);
+            byHotel.computeIfAbsent(r.getHotel(), h -> new ArrayList<>()).add(new HotelOption(r.getId(),
+                    r.getHotel().getOwner().getName(), r.getBoard(), r.getName(), perNight, total, converter.target(),
+                    r.isFreeCancellation(), "/reserver/HOTEL/" + r.getId(), r.getCategory(), r.getCapacity(),
+                    free.getOrDefault(r.getId(), 0)));
         }
 
         List<HotelResult> results = new ArrayList<>();
-        for (Map.Entry<Hotel, List<HotelOffer>> e : byHotel.entrySet()) {
+        for (Map.Entry<Hotel, List<HotelOption>> e : byHotel.entrySet()) {
             Hotel h = e.getKey();
             if (c.stars() != null && !c.stars().isEmpty() && !c.stars().contains(h.getStars())) {
                 continue;
@@ -81,16 +96,7 @@ public class HotelSearchService {
             if (c.amenities() != null && !c.amenities().isEmpty() && !h.getAmenities().containsAll(c.amenities())) {
                 continue;
             }
-            List<HotelOption> options = e.getValue().stream()
-                    .map(o -> {
-                        BigDecimal perNight = converter.convert(o.getPrice(), o.getCurrency());
-                        BigDecimal total = perNight.multiply(BigDecimal.valueOf((long) nights * c.rooms()));
-                        return new HotelOption(o.getId(), o.getPartner().getName(), o.getBoard(), o.getRoomType(),
-                                perNight, total, converter.target(), o.isFreeCancellation(),
-                                "/reserver/HOTEL/" + o.getId());
-                    })
-                    .sorted(Comparator.comparing(HotelOption::totalPrice))
-                    .toList();
+            List<HotelOption> options = e.getValue().stream().sorted(Comparator.comparing(HotelOption::totalPrice)).toList();
             HotelOption best = options.get(0);
             if (c.maxPricePerNight() != null && best.pricePerNight().compareTo(c.maxPricePerNight()) > 0) {
                 continue;
@@ -104,23 +110,23 @@ public class HotelSearchService {
         return new SearchResponse<>(results, results.size(), converter.target(), nights, null, List.of("PARTNERS"));
     }
 
-    private List<HotelOffer> loadOffers(Criteria c) {
+    private List<RoomType> loadRoomTypes(Criteria c) {
+        Set<Long> hotelIds;
         if (c.hotelId() != null) {
-            return offerRepository.findActiveByHotel(c.hotelId(), PartnerStatus.ACTIVE);
+            hotelIds = Set.of(c.hotelId());
+        } else {
+            List<Long> destinationIds = destinationService.resolveIds(c.query());
+            if (destinationIds.isEmpty()) {
+                List<Hotel> hotels = hotelRepository.search(c.query() == null ? "" : c.query().trim());
+                hotelIds = hotels.stream().map(Hotel::getId).collect(Collectors.toSet());
+            } else {
+                hotelIds = Set.copyOf(hotelRepository.findPublishedIdsByDestinations(destinationIds));
+            }
         }
-        List<Long> destinationIds = destinationService.resolveIds(c.query());
-        if (!destinationIds.isEmpty()) {
-            return offerRepository.findActiveByDestinations(destinationIds, PartnerStatus.ACTIVE);
-        }
-        List<Hotel> hotels = hotelRepository.search(c.query() == null ? "" : c.query().trim());
-        if (hotels.isEmpty()) {
+        if (hotelIds.isEmpty()) {
             return List.of();
         }
-        Set<Long> hotelIds = hotels.stream().map(Hotel::getId).collect(Collectors.toSet());
-        List<Long> ids = hotels.stream().map(h -> h.getDestination().getId()).distinct().toList();
-        return offerRepository.findActiveByDestinations(ids, PartnerStatus.ACTIVE).stream()
-                .filter(o -> hotelIds.contains(o.getHotel().getId()))
-                .toList();
+        return roomTypeRepository.findBookable(hotelIds, HotelStatus.PUBLISHED, PartnerStatus.ACTIVE);
     }
 
     private Comparator<HotelResult> comparator(Sort sort) {

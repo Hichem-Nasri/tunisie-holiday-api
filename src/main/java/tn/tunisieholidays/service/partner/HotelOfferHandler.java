@@ -27,7 +27,7 @@ public class HotelOfferHandler implements OfferHandler<HotelOffer, HotelOfferReq
     }
 
     public Set<PartnerType> allowedPartnerTypes() {
-        return Set.of(PartnerType.AGENCY, PartnerType.HOTEL);
+        return Set.of();
     }
 
     public Class<HotelOfferRequest> requestType() {

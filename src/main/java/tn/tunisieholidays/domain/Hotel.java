@@ -64,4 +64,24 @@ public class Hotel extends BaseEntity {
     @CollectionTable(name = "hotel_amenities", joinColumns = @JoinColumn(name = "hotel_id"))
     @Column(name = "amenity", length = 60)
     private Set<String> amenities = new HashSet<>();
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_id")
+    private Partner owner;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private HotelStatus status = HotelStatus.DRAFT;
+
+    @Column(columnDefinition = "text")
+    private String services;
+
+    @Column(columnDefinition = "text")
+    private String practicalInfo;
+
+    @Column(length = 5)
+    private String checkInTime;
+
+    @Column(length = 5)
+    private String checkOutTime;
 }

@@ -48,7 +48,7 @@ public class BookingMailer {
      */
     public record Snapshot(String reference, String token, BookingStatus status, PaymentMethod paymentMethod,
                            PaymentStatus paymentStatus, String partnerName, String partnerEmail, String offerLabel,
-                           String locationLabel, LocalDate startDate, LocalDate endDate, LocalTime startTime,
+                           String locationLabel, String returnLabel, LocalDate startDate, LocalDate endDate, LocalTime startTime,
                            LocalTime endTime, int units, int guests, String customerName, String customerEmail,
                            String customerPhone, String customerMessage, BigDecimal totalAmount, String currency,
                            BigDecimal commissionAmount, String partnerNote) {
@@ -56,7 +56,7 @@ public class BookingMailer {
         public static Snapshot of(Booking b) {
             return new Snapshot(b.getReference(), b.getAccessToken(), b.getStatus(), b.getPaymentMethod(),
                     b.getPaymentStatus(), b.getPartner().getName(), b.getPartner().getEmail(), b.getOfferLabel(),
-                    b.getLocationLabel(), b.getStartDate(), b.getEndDate(), b.getStartTime(), b.getEndTime(),
+                    b.getLocationLabel(), b.getReturnLabel(), b.getStartDate(), b.getEndDate(), b.getStartTime(), b.getEndTime(),
                     b.getUnits(), b.getGuests(), b.getCustomerName(), b.getCustomerEmail(), b.getCustomerPhone(),
                     b.getCustomerMessage(), b.getTotalAmount(), b.getCurrency(), b.getCommissionAmount(),
                     b.getPartnerNote());
@@ -150,6 +150,9 @@ public class BookingMailer {
         rows.add(new String[]{"Offre", b.offerLabel()});
         if (b.locationLabel() != null) {
             rows.add(new String[]{"Lieu", b.locationLabel()});
+        }
+        if (b.returnLabel() != null) {
+            rows.add(new String[]{"Retour", b.returnLabel()});
         }
         rows.add(new String[]{b.endDate() == null ? "Date" : "Du", dateTime(b.startDate(), b.startTime())});
         if (b.endDate() != null) {

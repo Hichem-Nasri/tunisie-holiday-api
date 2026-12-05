@@ -49,6 +49,9 @@ public class Booking extends BaseEntity {
     @Column(length = 250)
     private String locationLabel;
 
+    @Column(length = 250)
+    private String returnLabel;
+
     @Column(nullable = false)
     private LocalDate startDate;
 

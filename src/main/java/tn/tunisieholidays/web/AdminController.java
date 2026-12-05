@@ -90,6 +90,14 @@ public class AdminController {
         return hotelCatalogService.search(q);
     }
 
+    public record HotelAssignment(Long ownerId, tn.tunisieholidays.domain.HotelStatus status) {
+    }
+
+    @PatchMapping("/hotels/{id}/owner")
+    public HotelView assignHotel(@PathVariable Long id, @RequestBody HotelAssignment request) {
+        return hotelCatalogService.assign(id, request.ownerId(), request.status());
+    }
+
     @PutMapping("/hotels/{id}")
     public HotelView updateHotel(@PathVariable Long id, @Valid @RequestBody HotelRequest request) {
         return hotelCatalogService.update(id, request);

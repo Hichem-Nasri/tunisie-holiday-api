@@ -7,7 +7,7 @@ RUN mvn -q -B package -DskipTests
 
 FROM eclipse-temurin:21-jre
 WORKDIR /app
-RUN useradd -r -u 1001 app
+RUN useradd -r -u 1001 app && mkdir -p /data/media && chown app /data/media
 COPY --from=build /app/target/tunisie-holidays-api-1.0.0.jar app.jar
 USER app
 EXPOSE 8080

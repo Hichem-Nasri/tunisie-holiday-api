@@ -8,12 +8,15 @@ import tn.tunisieholidays.domain.CarOffer;
 import tn.tunisieholidays.domain.DeliveryZone;
 import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.PartnerType;
+import tn.tunisieholidays.domain.RatePeriod;
 import tn.tunisieholidays.domain.RentalAgency;
+import tn.tunisieholidays.dto.HotelDtos.RatePeriodDto;
 import tn.tunisieholidays.dto.OfferDtos.CarOfferRequest;
 import tn.tunisieholidays.dto.OfferDtos.CarOfferView;
 import tn.tunisieholidays.dto.OfferDtos.DeliveryZoneDto;
 import tn.tunisieholidays.repository.CarOfferRepository;
 import tn.tunisieholidays.repository.RentalAgencyRepository;
+import tn.tunisieholidays.service.search.RatePricing;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -78,7 +81,11 @@ public class CarOfferHandler implements OfferHandler<CarOffer, CarOfferRequest> 
         e.setFreeCancellation(r.freeCancellation());
         e.setMinDriverAge(r.minDriverAge());
         e.setImageUrl(r.imageUrl());
-        e.setPriceHighSeason(r.priceHighSeason());
+        e.setFleetSize(r.fleetSize() == null ? 1 : r.fleetSize());
+        List<RatePeriod> periods = RatePricing.validate(r.ratePeriods() == null ? List.of()
+                : r.ratePeriods().stream().map(RatePeriodDto::toEntity).toList());
+        e.getRatePeriods().clear();
+        e.getRatePeriods().addAll(periods);
         e.setMinLicenseYears(r.minLicenseYears() == null ? 2 : r.minLicenseYears());
         e.setMinRentalDays(r.minRentalDays() == null ? 1 : r.minRentalDays());
         e.setDepositAmount(r.depositAmount());
@@ -104,7 +111,8 @@ public class CarOfferHandler implements OfferHandler<CarOffer, CarOfferRequest> 
                 e.getPickupCode(), e.getPickupLabel(),
                 e.getCategory(), e.getModel(), e.getSeats(), e.getDoors(), e.getBags(), e.getTransmission(),
                 e.isAirConditioning(), e.isUnlimitedMileage(), e.isFreeCancellation(), e.getMinDriverAge(),
-                e.getImageUrl(), e.getPrice(), e.getCurrency(), e.getDeeplinkUrl(), e.getPriceHighSeason(),
+                e.getImageUrl(), e.getPrice(), e.getCurrency(), e.getDeeplinkUrl(), e.getFleetSize(),
+                e.getRatePeriods().stream().map(RatePeriodDto::of).toList(),
                 e.getMinLicenseYears(), e.getMinRentalDays(), e.getDepositAmount(), e.getRentalConditions(),
                 e.getDeliveryZones().stream().map(z -> new DeliveryZoneDto(z.getCode(), z.getLabel())).toList());
     }

@@ -99,7 +99,8 @@ public final class OfferDtos {
             @NotNull @Positive BigDecimal price,
             @NotBlank @Pattern(regexp = CURRENCY_PATTERN) String currency,
             @Size(max = 1000) @Pattern(regexp = URL_PATTERN) String deeplinkUrl,
-            @Positive BigDecimal priceHighSeason,
+            @Min(1) @Max(500) Integer fleetSize,
+            @Size(max = 60) List<@Valid tn.tunisieholidays.dto.HotelDtos.RatePeriodDto> ratePeriods,
             @Min(0) @Max(20) Integer minLicenseYears,
             @Min(1) @Max(60) Integer minRentalDays,
             @PositiveOrZero BigDecimal depositAmount,
@@ -116,8 +117,8 @@ public final class OfferDtos {
                                CarCategory category, String model, int seats, int doors, int bags,
                                Transmission transmission, boolean airConditioning, boolean unlimitedMileage,
                                boolean freeCancellation, int minDriverAge, String imageUrl, BigDecimal price,
-                               String currency, String deeplinkUrl, BigDecimal priceHighSeason,
-                               int minLicenseYears, int minRentalDays, BigDecimal depositAmount,
+                               String currency, String deeplinkUrl, int fleetSize,
+                               List<tn.tunisieholidays.dto.HotelDtos.RatePeriodDto> ratePeriods, int minLicenseYears, int minRentalDays, BigDecimal depositAmount,
                                String rentalConditions, List<DeliveryZoneDto> deliveryZones) {
     }
 
@@ -128,9 +129,7 @@ public final class OfferDtos {
             @Min(1) @Max(30) int capacity,
             @Min(0) @Max(15) int bedrooms,
             @Min(0) @Max(15) int bathrooms,
-            boolean pool,
-            boolean wifi,
-            boolean seaView,
+            @Size(max = 40) Set<@Pattern(regexp = "^[A-Z_]{2,40}$") String> amenities,
             @Min(1) @Max(60) int minNights,
             @Size(max = 4000) String description,
             @Size(max = 500) String imageUrl,
@@ -141,7 +140,7 @@ public final class OfferDtos {
 
     public record RentalOfferView(Long id, boolean active, long clicks30d, Long destinationId, String destination,
                                   String title, RentalType type, int capacity, int bedrooms, int bathrooms,
-                                  boolean pool, boolean wifi, boolean seaView, int minNights, String description,
+                                  Set<String> amenities, int minNights, String description,
                                   String imageUrl, BigDecimal price, String currency, String deeplinkUrl) {
     }
 
@@ -181,13 +180,15 @@ public final class OfferDtos {
     public record HotelView(Long id, String name, Long destinationId, String destination, HotelType type, int stars,
                             String address, String locationLabel, String description, String imageUrl,
                             BigDecimal rating, int reviewCount, Double latitude, Double longitude,
-                            Set<String> amenities) {
+                            Set<String> amenities, Long ownerId, String ownerName,
+                            tn.tunisieholidays.domain.HotelStatus status) {
 
         public static HotelView of(Hotel h) {
             return new HotelView(h.getId(), h.getName(), h.getDestination().getId(), h.getDestination().getName(),
                     h.getType(), h.getStars(), h.getAddress(), h.getLocationLabel(), h.getDescription(),
                     h.getImageUrl(), h.getRating(), h.getReviewCount(), h.getLatitude(), h.getLongitude(),
-                    Set.copyOf(h.getAmenities()));
+                    Set.copyOf(h.getAmenities()), h.getOwner() == null ? null : h.getOwner().getId(),
+                    h.getOwner() == null ? null : h.getOwner().getName(), h.getStatus());
         }
     }
 }

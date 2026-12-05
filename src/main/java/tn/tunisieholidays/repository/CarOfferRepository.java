@@ -1,12 +1,15 @@
 package tn.tunisieholidays.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import tn.tunisieholidays.domain.CarOffer;
 import tn.tunisieholidays.domain.PartnerStatus;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface CarOfferRepository extends JpaRepository<CarOffer, Long> {
 
@@ -46,4 +49,8 @@ public interface CarOfferRepository extends JpaRepository<CarOffer, Long> {
     long countByAgencyId(Long agencyId);
 
     long countByPartnerId(Long partnerId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select c from CarOffer c where c.id = :id")
+    Optional<CarOffer> lockById(@Param("id") Long id);
 }

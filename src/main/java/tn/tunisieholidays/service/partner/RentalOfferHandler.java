@@ -52,9 +52,10 @@ public class RentalOfferHandler implements OfferHandler<RentalOffer, RentalOffer
         e.setCapacity(r.capacity());
         e.setBedrooms(r.bedrooms());
         e.setBathrooms(r.bathrooms());
-        e.setPool(r.pool());
-        e.setWifi(r.wifi());
-        e.setSeaView(r.seaView());
+        e.getAmenities().clear();
+        if (r.amenities() != null) {
+            e.getAmenities().addAll(r.amenities());
+        }
         e.setMinNights(r.minNights());
         e.setDescription(r.description());
         e.setImageUrl(r.imageUrl());
@@ -63,7 +64,7 @@ public class RentalOfferHandler implements OfferHandler<RentalOffer, RentalOffer
     public Object toView(RentalOffer e, long clicks) {
         return new RentalOfferView(e.getId(), e.isActive(), clicks, e.getDestination().getId(),
                 e.getDestination().getName(), e.getTitle(), e.getType(), e.getCapacity(), e.getBedrooms(),
-                e.getBathrooms(), e.isPool(), e.isWifi(), e.isSeaView(), e.getMinNights(), e.getDescription(),
+                e.getBathrooms(), java.util.Set.copyOf(e.getAmenities()), e.getMinNights(), e.getDescription(),
                 e.getImageUrl(), e.getPrice(), e.getCurrency(), e.getDeeplinkUrl());
     }
 }

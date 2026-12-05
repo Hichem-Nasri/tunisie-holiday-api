@@ -5,14 +5,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.tunisieholidays.domain.ActivityCategory;
 import tn.tunisieholidays.domain.Board;
+import tn.tunisieholidays.domain.HotelStatus;
 import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.PartnerStatus;
 import tn.tunisieholidays.dto.CatalogDtos.DealView;
 import tn.tunisieholidays.repository.ActivityOfferRepository;
 import tn.tunisieholidays.repository.CarOfferRepository;
-import tn.tunisieholidays.repository.HotelOfferRepository;
-import tn.tunisieholidays.service.CurrencyService;
+import tn.tunisieholidays.repository.RoomTypeRepository;
 import tn.tunisieholidays.service.CurrencyService.Converter;
+import tn.tunisieholidays.service.CurrencyService;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +22,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DealService {
 
-    private final HotelOfferRepository hotelOfferRepository;
+    private final RoomTypeRepository roomTypeRepository;
     private final CarOfferRepository carOfferRepository;
     private final ActivityOfferRepository activityOfferRepository;
     private final CurrencyService currencyService;
@@ -30,14 +31,14 @@ public class DealService {
     public List<DealView> deals(String currency) {
         Converter converter = currencyService.converter(currency);
         List<DealView> deals = new ArrayList<>();
-        var hotels = hotelOfferRepository.findActiveOrderByPrice(PartnerStatus.ACTIVE);
+        var hotels = roomTypeRepository.findPublishedOrderByPrice(HotelStatus.PUBLISHED, PartnerStatus.ACTIVE);
         hotels.stream()
                 .filter(o -> o.getBoard() == Board.ALL_INCLUSIVE)
                 .findFirst()
                 .or(() -> hotels.stream().findFirst())
                 .ifPresent(o -> deals.add(new DealView(OfferType.HOTEL,
                         o.getHotel().getName() + ", " + o.getHotel().getDestination().getName(),
-                        o.getRoomType() + " · " + o.getPartner().getName(),
+                        o.getName() + " · " + o.getHotel().getOwner().getName(),
                         "Hôtel · " + boardLabel(o.getBoard()),
                         converter.convert(o.getPrice(), o.getCurrency()), converter.target(), "nuit",
                         o.getHotel().getImageUrl(), "/hotels?q=" + o.getHotel().getDestination().getSlug())));
