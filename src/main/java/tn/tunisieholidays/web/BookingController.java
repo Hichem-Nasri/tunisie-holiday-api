@@ -1,5 +1,6 @@
 package tn.tunisieholidays.web;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -35,6 +36,7 @@ public class BookingController {
 
     private final BookingService bookingService;
     private final StripeService stripeService;
+    private final tn.tunisieholidays.service.billing.SubscriptionService subscriptionService;
 
     @GetMapping("/api/bookings/quote")
     public QuoteView quote(@RequestParam OfferType type, @RequestParam Long offerId,
@@ -76,7 +78,14 @@ public class BookingController {
     @PostMapping("/api/payments/stripe/webhook")
     public ResponseEntity<Void> stripeWebhook(@RequestBody String payload,
                                               @RequestHeader(value = "Stripe-Signature", required = false) String signature) {
-        bookingService.handleStripeEvent(stripeService.verifyWebhook(payload, signature));
+        JsonNode event = stripeService.verifyWebhook(payload, signature);
+        String type = event.path("type").asText();
+        JsonNode session = event.path("data").path("object");
+        boolean paid = (type.equals("checkout.session.completed") || type.equals("checkout.session.async_payment_succeeded"))
+                && "paid".equals(session.path("payment_status").asText());
+        if (!paid || !subscriptionService.handlePaidSession(session)) {
+            bookingService.handleStripeEvent(event);
+        }
         return ResponseEntity.ok().build();
     }
 }

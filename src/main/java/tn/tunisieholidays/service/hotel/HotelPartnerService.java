@@ -113,7 +113,7 @@ public class HotelPartnerService {
     public PartnerHotelView setStatus(AuthPrincipal principal, Long hotelId, HotelStatus status) {
         Hotel hotel = requireOwned(principal, hotelId);
         if (status == HotelStatus.PUBLISHED) {
-            if (hotel.getOwner().getStatus() != PartnerStatus.ACTIVE) {
+            if (hotel.getOwner().getStatus() != PartnerStatus.ACTIVE && hotel.getOwner().getStatus() != PartnerStatus.VALIDATED) {
                 throw ApiException.forbidden("Votre compte partenaire doit être validé avant de publier un hôtel");
             }
             if (photoRepository.countByHotelId(hotelId) == 0) {

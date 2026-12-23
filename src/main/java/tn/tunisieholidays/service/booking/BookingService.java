@@ -82,6 +82,7 @@ public class BookingService {
     private final ActivityOfferRepository activityRepository;
     private final Inventory inventory;
     private final CurrencyService currencyService;
+    private final tn.tunisieholidays.service.billing.CommissionService commissionService;
     private final StripeService stripe;
     private final BookingMailer mailer;
     private final ClickService clickService;
@@ -143,7 +144,7 @@ public class BookingService {
         b.setUnitPrice(p.unitPrice());
         b.setTotalAmount(p.total());
         b.setCurrency(p.currency());
-        BigDecimal rate = commissionRate();
+        BigDecimal rate = commissionService.rateFor(r.offerType());
         b.setCommissionRate(rate);
         b.setCommissionAmount(p.total().multiply(rate).setScale(2, RoundingMode.HALF_UP));
         b.setPaymentMethod(r.paymentMethod());
@@ -567,10 +568,6 @@ public class BookingService {
         }
     }
 
-    private BigDecimal commissionRate() {
-        BigDecimal rate = properties.booking() == null ? null : properties.booking().commissionRate();
-        return rate == null ? new BigDecimal("0.07") : rate;
-    }
 
     private String publicUrl() {
         String url = properties.booking() == null ? null : properties.booking().publicUrl();

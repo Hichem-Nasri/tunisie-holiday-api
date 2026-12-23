@@ -42,6 +42,7 @@ public class AdminController {
     private final CurrencyService currencyService;
     private final HotelCatalogService hotelCatalogService;
     private final BookingService bookingService;
+    private final tn.tunisieholidays.service.billing.SubscriptionService subscriptionService;
 
     @GetMapping("/bookings")
     public AdminBookings bookings() {
@@ -67,6 +68,23 @@ public class AdminController {
     @PatchMapping("/partners/{id}/status")
     public PartnerView updateStatus(@PathVariable Long id, @Valid @RequestBody PartnerStatusRequest request) {
         return adminService.updateStatus(id, request.status());
+    }
+
+    @PostMapping("/partners/{id}/subscription")
+    public PartnerView grantSubscription(@PathVariable Long id,
+                                         @Valid @RequestBody tn.tunisieholidays.dto.BillingDtos.GrantRequest request) {
+        return adminService.grantSubscription(id, request.days(), request.amount());
+    }
+
+    @GetMapping("/settings")
+    public tn.tunisieholidays.dto.BillingDtos.PlatformSettingsView settings() {
+        return subscriptionService.settingsView();
+    }
+
+    @PutMapping("/settings")
+    public tn.tunisieholidays.dto.BillingDtos.PlatformSettingsView updateSettings(
+            @Valid @RequestBody tn.tunisieholidays.dto.BillingDtos.PlatformSettingsRequest request) {
+        return subscriptionService.updateSettings(request);
     }
 
     @PostMapping("/destinations")

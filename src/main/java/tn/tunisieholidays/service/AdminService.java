@@ -20,6 +20,7 @@ public class AdminService {
     private final PartnerRepository partnerRepository;
     private final ClickEventRepository clickRepository;
     private final StatsService statsService;
+    private final tn.tunisieholidays.service.billing.SubscriptionService subscriptionService;
 
     @Transactional(readOnly = true)
     public List<PartnerView> partners(PartnerStatus status) {
@@ -33,8 +34,13 @@ public class AdminService {
     public PartnerView updateStatus(Long id, PartnerStatus status) {
         Partner partner = partnerRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Partenaire introuvable"));
-        partner.setStatus(status);
+        partner.setStatus(status == PartnerStatus.ACTIVE ? subscriptionService.statusOnActivation(partner) : status);
         return PartnerView.of(partnerRepository.save(partner));
+    }
+
+    @Transactional
+    public PartnerView grantSubscription(Long id, int days, java.math.BigDecimal amount) {
+        return PartnerView.of(subscriptionService.grant(id, days, amount));
     }
 
     @Transactional(readOnly = true)

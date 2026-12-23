@@ -43,6 +43,7 @@ public class PartnerController {
     private final PartnerOfferService offerService;
     private final AgencyService agencyService;
     private final BookingService bookingService;
+    private final tn.tunisieholidays.service.billing.SubscriptionService subscriptionService;
 
     @GetMapping("/bookings")
     public List<PartnerBookingView> bookings(@AuthenticationPrincipal AuthPrincipal principal) {
@@ -70,6 +71,22 @@ public class PartnerController {
     public PartnerBookingView cancelBooking(@AuthenticationPrincipal AuthPrincipal principal, @PathVariable Long id,
                                             @Valid @RequestBody(required = false) DecisionRequest request) {
         return bookingService.cancelByPartner(principal, id, request == null ? null : request.note());
+    }
+
+    @GetMapping("/subscription")
+    public tn.tunisieholidays.dto.BillingDtos.SubscriptionView subscription(@AuthenticationPrincipal AuthPrincipal principal) {
+        return subscriptionService.view(principal);
+    }
+
+    @PostMapping("/subscription/checkout")
+    public tn.tunisieholidays.dto.BillingDtos.CheckoutView subscriptionCheckout(@AuthenticationPrincipal AuthPrincipal principal) {
+        return subscriptionService.checkout(principal);
+    }
+
+    @PostMapping("/subscription/confirm")
+    public tn.tunisieholidays.dto.BillingDtos.SubscriptionView confirmSubscription(@AuthenticationPrincipal AuthPrincipal principal,
+                                                                                  @RequestParam String session) {
+        return subscriptionService.confirm(principal, session);
     }
 
     @GetMapping("/me")

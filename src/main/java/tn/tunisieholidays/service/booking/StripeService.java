@@ -82,6 +82,29 @@ public class StripeService {
     }
 
     /**
+     * Crée une session de paiement par carte pour une période d'abonnement d'un partenaire.
+     */
+    public CheckoutSession createSubscriptionCheckout(Long partnerId, String label, BigDecimal amount, String email,
+                                                      String successUrl, String cancelUrl) {
+        requireEnabled();
+        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+        form.add("mode", "payment");
+        form.add("success_url", successUrl);
+        form.add("cancel_url", cancelUrl);
+        form.add("customer_email", email);
+        form.add("client_reference_id", "partner-" + partnerId);
+        form.add("locale", "fr");
+        form.add("line_items[0][quantity]", "1");
+        form.add("line_items[0][price_data][currency]", currency().toLowerCase(Locale.ROOT));
+        form.add("line_items[0][price_data][unit_amount]", String.valueOf(toMinorUnits(amount)));
+        form.add("line_items[0][price_data][product_data][name]", truncate(label, 250));
+        form.add("metadata[kind]", "subscription");
+        form.add("metadata[partner_id]", String.valueOf(partnerId));
+        JsonNode session = post("/checkout/sessions", form);
+        return new CheckoutSession(session.path("id").asText(), session.path("url").asText());
+    }
+
+    /**
      * Lit une session Checkout pour savoir si elle a été payée, sans attendre le webhook.
      */
     public JsonNode retrieveSession(String sessionId) {
