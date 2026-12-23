@@ -165,4 +165,34 @@ echo "==> Locations de vacances filtrées par équipements"
 RENTALS="$(json "$API/api/search/rentals?q=hammamet&checkIn=${PICKUP}&checkOut=${DROPOFF}&guests=2&amenities=POOL")"
 echo "$RENTALS" | jq -e '[.results[] | select((.amenities | index("POOL")) == null)] | length == 0' >/dev/null || fail "filtre piscine"
 
+echo "==> Commission par catégorie"
+AUTH_ADMIN=(-H "Authorization: Bearer ${ADMIN_TOKEN}")
+SETTINGS="$(json "${AUTH_ADMIN[@]}" "$API/api/admin/settings")"
+echo "$SETTINGS" | jq -e '.commissionPercents.CAR == 7 and .subscriptionEnabled == false' >/dev/null || fail "réglages initiaux : $SETTINGS"
+json -X PUT "${AUTH_ADMIN[@]}" "$API/api/admin/settings" -d '{"commissionPercents":{"CAR":12.5,"HOTEL":10},"subscriptionEnabled":true,"subscriptionPrice":19,"subscriptionDays":30}' \
+  | jq -e '.commissionPercents.CAR == 12.5 and .commissionPercents.HOTEL == 10 and .commissionPercents.RENTAL == 7 and .subscriptionEnabled' >/dev/null || fail "mise à jour des réglages"
+C_START="$(date -d '+60 days' +%F)"; C_END="$(date -d '+62 days' +%F)"
+CREF="$(json -X POST "$API/api/bookings" -d "{
+  \"offerType\":\"CAR\",\"offerId\":${OFFER_ID},\"startDate\":\"${C_START}\",\"endDate\":\"${C_END}\",
+  \"startTime\":\"10:00\",\"endTime\":\"10:00\",\"customerName\":\"Client Commission\",
+  \"customerEmail\":\"commission@example.com\",\"customerPhone\":\"+33600000001\",\"paymentMethod\":\"ONSITE\"}" | jq -r '.reference')"
+json "${AUTH_ADMIN[@]}" "$API/api/admin/bookings" \
+  | jq -e ".bookings[] | select(.reference == \"${CREF}\") | (.commissionAmount * 1000 | round) == (.totalAmount * 125 | round)" >/dev/null || fail "commission voiture à 12,5 %"
+
+echo "==> Abonnement exigé après validation"
+SUB_EMAIL="abonnement-$(date +%s)@example.com"
+json -X POST "$API/api/auth/register-partner" -d "{\"partnerName\":\"Partenaire Abonné\",\"type\":\"CAR_RENTAL\",\"contactName\":\"Test\",\"email\":\"${SUB_EMAIL}\",\"password\":\"Abonne@2026\"}" >/dev/null
+SUB_ID="$(json "${AUTH_ADMIN[@]}" "$API/api/admin/partners?status=PENDING" | jq -r ".[] | select(.email == \"${SUB_EMAIL}\") | .id")"
+[ -n "$SUB_ID" ] || fail "partenaire à valider introuvable"
+json -X PATCH "${AUTH_ADMIN[@]}" "$API/api/admin/partners/${SUB_ID}/status" -d '{"status":"ACTIVE"}' \
+  | jq -e '.status == "VALIDATED"' >/dev/null || fail "validation sans abonnement"
+SUB_TOKEN="$(json -X POST "$API/api/auth/login" -d "{\"email\":\"${SUB_EMAIL}\",\"password\":\"Abonne@2026\"}" | jq -r '.token')"
+json -H "Authorization: Bearer ${SUB_TOKEN}" "$API/api/partner/subscription" \
+  | jq -e '.required and (.active | not) and .status == "VALIDATED" and .price == 19 and .days == 30' >/dev/null || fail "abonnement côté partenaire"
+json -X POST "${AUTH_ADMIN[@]}" "$API/api/admin/partners/${SUB_ID}/subscription" -d '{"days":30,"amount":19}' \
+  | jq -e '.status == "ACTIVE" and .subscriptionEndsAt != null' >/dev/null || fail "paiement hors ligne"
+json -H "Authorization: Bearer ${SUB_TOKEN}" "$API/api/partner/subscription" \
+  | jq -e '.active and (.payments | length) == 1' >/dev/null || fail "abonnement actif"
+json -X PUT "${AUTH_ADMIN[@]}" "$API/api/admin/settings" -d '{"commissionPercents":{},"subscriptionEnabled":false,"subscriptionPrice":19,"subscriptionDays":30}' >/dev/null
+
 echo "Tous les contrôles sont passés."

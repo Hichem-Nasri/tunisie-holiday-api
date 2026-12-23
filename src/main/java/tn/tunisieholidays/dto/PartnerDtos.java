@@ -15,11 +15,13 @@ public final class PartnerDtos {
     }
 
     public record PartnerView(Long id, String name, PartnerType type, PartnerStatus status, String email, String phone,
-                              String website, String city, String logoUrl, String description, Instant createdAt) {
+                              String website, String city, String logoUrl, String description, Instant createdAt,
+                              Instant subscriptionEndsAt) {
 
         public static PartnerView of(Partner p) {
             return new PartnerView(p.getId(), p.getName(), p.getType(), p.getStatus(), p.getEmail(), p.getPhone(),
-                    p.getWebsite(), p.getCity(), p.getLogoUrl(), p.getDescription(), p.getCreatedAt());
+                    p.getWebsite(), p.getCity(), p.getLogoUrl(), p.getDescription(), p.getCreatedAt(),
+                    p.getSubscriptionEndsAt());
         }
     }
 

@@ -181,7 +181,7 @@ public class PartnerOfferService {
     private Partner activePartner(AuthPrincipal principal) {
         Partner partner = partnerRepository.findById(partnerId(principal))
                 .orElseThrow(() -> ApiException.forbidden("Compte partenaire introuvable"));
-        if (partner.getStatus() != PartnerStatus.ACTIVE) {
+        if (partner.getStatus() != PartnerStatus.ACTIVE && partner.getStatus() != PartnerStatus.VALIDATED) {
             throw ApiException.forbidden("Votre compte partenaire doit être validé avant de publier des offres");
         }
         return partner;

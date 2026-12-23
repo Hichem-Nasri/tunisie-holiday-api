@@ -9,6 +9,8 @@ import lombok.Getter;
 import lombok.Setter;
 import tn.tunisieholidays.common.BaseEntity;
 
+import java.time.Instant;
+
 @Getter
 @Setter
 @Entity
@@ -43,4 +45,6 @@ public class Partner extends BaseEntity {
 
     @Column(columnDefinition = "text")
     private String description;
+
+    private Instant subscriptionEndsAt;
 }
