@@ -12,6 +12,7 @@ import tn.tunisieholidays.domain.HotelStatus;
 import tn.tunisieholidays.domain.OfferType;
 import tn.tunisieholidays.domain.Partner;
 import tn.tunisieholidays.domain.PartnerStatus;
+import tn.tunisieholidays.domain.HotelType;
 import tn.tunisieholidays.domain.PartnerType;
 import tn.tunisieholidays.domain.PhotoCategory;
 import tn.tunisieholidays.domain.RatePeriod;
@@ -57,7 +58,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class HotelPartnerService {
 
-    private static final Set<PartnerType> HOTEL_MANAGERS = Set.of(PartnerType.HOTEL, PartnerType.AGENCY);
+    private static final Set<PartnerType> HOTEL_MANAGERS = Set.of(PartnerType.HOTEL, PartnerType.AGENCY, PartnerType.HOST);
     private static final int MAX_PHOTOS = 60;
     private static final int MAX_AVAILABILITY_DAYS = 400;
 
@@ -308,6 +309,12 @@ public class HotelPartnerService {
     }
 
     private void apply(Hotel h, HotelForm f) {
+        if (h.getOwner() != null && h.getOwner().getType() == PartnerType.HOST && f.type() != HotelType.DAR) {
+            throw ApiException.badRequest("Votre compte propriétaire permet de gérer des maisons d'hôtes uniquement");
+        }
+        if (f.type() != HotelType.DAR && f.stars() < 1) {
+            throw ApiException.badRequest("Indiquez la catégorie de l'hôtel (1 à 5 étoiles)");
+        }
         h.setName(f.name().trim());
         h.setDestination(destinationService.require(f.destinationId()));
         h.setType(f.type());
@@ -375,7 +382,7 @@ public class HotelPartnerService {
         Partner partner = partnerRepository.findById(principal.partnerId())
                 .orElseThrow(() -> ApiException.forbidden("Compte partenaire requis"));
         if (!HOTEL_MANAGERS.contains(partner.getType())) {
-            throw ApiException.forbidden("La gestion d'hôtels est réservée aux hôteliers et aux agences");
+            throw ApiException.forbidden("La gestion d'hôtels et de maisons d'hôtes est réservée aux hôteliers, aux agences et aux propriétaires");
         }
         return partner;
     }
