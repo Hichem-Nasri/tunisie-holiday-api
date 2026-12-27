@@ -144,7 +144,10 @@ public class BookingService {
         b.setUnitPrice(p.unitPrice());
         b.setTotalAmount(p.total());
         b.setCurrency(p.currency());
-        BigDecimal rate = commissionService.rateFor(r.offerType());
+        BigDecimal rate = commissionService.rateFor(tn.tunisieholidays.domain.CommissionCategory.of(r.offerType(),
+                r.offerType() == OfferType.HOTEL
+                        ? roomTypeRepository.findById(r.offerId()).map(rt -> rt.getHotel().getType()).orElse(null)
+                        : null));
         b.setCommissionRate(rate);
         b.setCommissionAmount(p.total().multiply(rate).setScale(2, RoundingMode.HALF_UP));
         b.setPaymentMethod(r.paymentMethod());
@@ -305,7 +308,7 @@ public class BookingService {
                 .map(b -> new AdminBookingView(b.getId(), b.getReference(), b.getStatus(), b.getPaymentMethod(),
                         b.getPaymentStatus(), b.getPartner().getName(), b.getOfferType(), b.getOfferLabel(),
                         b.getStartDate(), b.getCustomerName(), b.getTotalAmount(), b.getCurrency(),
-                        b.getCommissionAmount(), partnerAmount(b), b.getOnlineAmount(), b.getOnlineCurrency(),
+                        b.getCommissionRate(), b.getCommissionAmount(), partnerAmount(b), b.getOnlineAmount(), b.getOnlineCurrency(),
                         b.getCreatedAt(), b.getSettledAt()))
                 .toList();
         return new AdminBookings(views, finance);
@@ -529,7 +532,7 @@ public class BookingService {
                 b.getStartDate(),
                 b.getEndDate(), b.getStartTime(), b.getEndTime(), b.getUnits(), b.getGuests(), b.getRooms(),
                 b.getCustomerName(), contact ? b.getCustomerEmail() : null, contact ? b.getCustomerPhone() : null,
-                b.getCustomerMessage(), b.getTotalAmount(), b.getCurrency(), b.getCommissionAmount(),
+                b.getCustomerMessage(), b.getTotalAmount(), b.getCurrency(), b.getCommissionRate(), b.getCommissionAmount(),
                 partnerAmount(b), b.getPartnerNote(), b.getCreatedAt(), b.getDecidedAt(), b.getSettledAt());
     }
 

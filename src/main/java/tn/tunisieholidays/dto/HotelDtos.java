@@ -46,7 +46,7 @@ public final class HotelDtos {
     public record HotelForm(@NotBlank @Size(max = 180) String name,
                             @NotNull Long destinationId,
                             @NotNull HotelType type,
-                            @Min(1) @Max(5) int stars,
+                            @Min(0) @Max(5) int stars,
                             @Size(max = 300) String address,
                             @Size(max = 200) String locationLabel,
                             @Size(max = 8000) String description,
@@ -95,7 +95,7 @@ public final class HotelDtos {
     public record AvailabilityDay(LocalDate day, int stock, Integer override, int booked, int free) {
     }
 
-    public record PartnerHotelSummary(Long id, String name, String destination, int stars, HotelStatus status,
+    public record PartnerHotelSummary(Long id, String name, String destination, HotelType type, int stars, HotelStatus status,
                                       String imageUrl, int photos, int roomTypes, int rooms) {
     }
 

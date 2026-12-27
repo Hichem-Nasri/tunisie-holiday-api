@@ -77,7 +77,7 @@ public class HotelPartnerService {
         Partner partner = requireManager(principal);
         return hotelRepository.findByOwner(partner.getId()).stream().map(h -> {
             List<RoomType> rooms = roomTypeRepository.findByHotelId(h.getId());
-            return new PartnerHotelSummary(h.getId(), h.getName(), h.getDestination().getName(), h.getStars(),
+            return new PartnerHotelSummary(h.getId(), h.getName(), h.getDestination().getName(), h.getType(), h.getStars(),
                     h.getStatus(), h.getImageUrl(), (int) photoRepository.countByHotelId(h.getId()), rooms.size(),
                     rooms.stream().filter(RoomType::isActive).mapToInt(RoomType::getQuantity).sum());
         }).toList();

@@ -79,14 +79,15 @@ public final class BookingDtos {
                                      LocalTime startTime, LocalTime endTime, int units, int guests, Integer rooms,
                                      String customerName, String customerEmail, String customerPhone,
                                      String customerMessage, BigDecimal totalAmount, String currency,
-                                     BigDecimal commissionAmount, BigDecimal partnerAmount, String partnerNote,
-                                     Instant createdAt, Instant decidedAt, Instant settledAt) {
+                                     BigDecimal commissionRate, BigDecimal commissionAmount, BigDecimal partnerAmount,
+                                     String partnerNote, Instant createdAt, Instant decidedAt, Instant settledAt) {
     }
 
     public record AdminBookingView(Long id, String reference, BookingStatus status, PaymentMethod paymentMethod,
                                    PaymentStatus paymentStatus, String partnerName, OfferType offerType,
                                    String offerLabel, LocalDate startDate, String customerName,
-                                   BigDecimal totalAmount, String currency, BigDecimal commissionAmount,
+                                   BigDecimal totalAmount, String currency, BigDecimal commissionRate,
+                                   BigDecimal commissionAmount,
                                    BigDecimal partnerAmount, BigDecimal onlineAmount, String onlineCurrency,
                                    Instant createdAt, Instant settledAt) {
     }

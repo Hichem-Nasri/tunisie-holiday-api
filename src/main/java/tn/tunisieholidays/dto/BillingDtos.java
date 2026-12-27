@@ -5,7 +5,7 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
-import tn.tunisieholidays.domain.OfferType;
+import tn.tunisieholidays.domain.CommissionCategory;
 import tn.tunisieholidays.domain.PartnerStatus;
 import tn.tunisieholidays.domain.SubscriptionPayment;
 
@@ -22,13 +22,13 @@ public final class BillingDtos {
     /**
      * Réglages visibles par l'administrateur : commissions en pourcentage par catégorie et abonnement.
      */
-    public record PlatformSettingsView(Map<OfferType, BigDecimal> commissionPercents, boolean subscriptionEnabled,
+    public record PlatformSettingsView(Map<CommissionCategory, BigDecimal> commissionPercents, boolean subscriptionEnabled,
                                        BigDecimal subscriptionPrice, String subscriptionCurrency, int subscriptionDays,
                                        boolean onlinePaymentAvailable) {
     }
 
     public record PlatformSettingsRequest(
-            @NotNull Map<OfferType, @NotNull @DecimalMin("0") @DecimalMax("100") BigDecimal> commissionPercents,
+            @NotNull Map<CommissionCategory, @NotNull @DecimalMin("0") @DecimalMax("100") BigDecimal> commissionPercents,
             boolean subscriptionEnabled,
             @NotNull @DecimalMin("0") @DecimalMax("100000") BigDecimal subscriptionPrice,
             @Min(1) @Max(730) int subscriptionDays) {

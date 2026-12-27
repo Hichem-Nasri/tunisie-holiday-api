@@ -137,6 +137,18 @@ json "$H_SEARCH" | jq -e "[.results[] | select(.hotelId == ${HOTEL_ID}) | .offer
   || fail "hôtel ou tarif de période absent : $(json "$H_SEARCH" | jq -c "[.results[] | select(.hotelId == ${HOTEL_ID})]")"
 json "$API/api/search/hotels?q=hammamet&checkIn=${PICKUP}&checkOut=${DROPOFF}&adults=3&rooms=1" \
   | jq -e "[.results[] | select(.hotelId == ${HOTEL_ID})] | length == 0" >/dev/null || fail "chambre double proposée à 3 adultes"
+
+echo "==> Maisons d'hôtes séparées des hôtels"
+hotel_payload() { echo "{\"name\":\"Hôtel Test Smoke\",\"destinationId\":${DEST_ID},\"type\":\"$1\",\"stars\":$2,\"description\":\"Test\",\"checkInTime\":\"14:00\",\"checkOutTime\":\"12:00\",\"amenities\":[\"POOL\",\"WIFI\"]}"; }
+json -X PUT -H "Authorization: Bearer ${AGENCY_TOKEN}" "$API/api/partner/hotels/${HOTEL_ID}" -d "$(hotel_payload DAR 0)" \
+  | jq -e '.type == "DAR" and .stars == 0' >/dev/null || fail "passage en maison d'hôtes non classée"
+G_BASE="$API/api/search/hotels?q=hammamet&checkIn=${PICKUP}&checkOut=${DROPOFF}&adults=2&rooms=1"
+json "$G_BASE" | jq -e "([.results[] | select(.hotelId == ${HOTEL_ID})] | length == 0) and ([.results[] | select(.type == \"DAR\")] | length == 0)" >/dev/null \
+  || fail "maison d'hôtes listée parmi les hôtels"
+json "${G_BASE}&category=GUEST_HOUSE" | jq -e "([.results[] | select(.hotelId == ${HOTEL_ID})] | length == 1) and ([.results[] | select(.type != \"DAR\")] | length == 0)" >/dev/null \
+  || fail "rubrique maisons d'hôtes"
+json -H "Authorization: Bearer ${AGENCY_TOKEN}" "$API/api/partner/hotels" | jq -e ".[] | select(.id == ${HOTEL_ID}) | .type == \"DAR\"" >/dev/null || fail "type dans la liste partenaire"
+json -X PUT -H "Authorization: Bearer ${AGENCY_TOKEN}" "$API/api/partner/hotels/${HOTEL_ID}" -d "$(hotel_payload HOTEL 4)" >/dev/null
 json "$API/api/hotels/${HOTEL_ID}?checkIn=${PICKUP}&checkOut=${DROPOFF}&adults=2" | jq -e '.rooms[0].available == 1 and (.photos | length) == 1' >/dev/null \
   || fail "fiche publique"
 
@@ -168,7 +180,7 @@ echo "$RENTALS" | jq -e '[.results[] | select((.amenities | index("POOL")) == nu
 echo "==> Commission par catégorie"
 AUTH_ADMIN=(-H "Authorization: Bearer ${ADMIN_TOKEN}")
 SETTINGS="$(json "${AUTH_ADMIN[@]}" "$API/api/admin/settings")"
-echo "$SETTINGS" | jq -e '.commissionPercents.CAR == 7 and .subscriptionEnabled == false' >/dev/null || fail "réglages initiaux : $SETTINGS"
+echo "$SETTINGS" | jq -e '.commissionPercents.CAR == 7 and .commissionPercents.GUEST_HOUSE == 7 and .subscriptionEnabled == false' >/dev/null || fail "réglages initiaux : $SETTINGS"
 json -X PUT "${AUTH_ADMIN[@]}" "$API/api/admin/settings" -d '{"commissionPercents":{"CAR":12.5,"HOTEL":10},"subscriptionEnabled":true,"subscriptionPrice":19,"subscriptionDays":30}' \
   | jq -e '.commissionPercents.CAR == 12.5 and .commissionPercents.HOTEL == 10 and .commissionPercents.RENTAL == 7 and .subscriptionEnabled' >/dev/null || fail "mise à jour des réglages"
 C_START="$(date -d '+60 days' +%F)"; C_END="$(date -d '+62 days' +%F)"
@@ -177,7 +189,7 @@ CREF="$(json -X POST "$API/api/bookings" -d "{
   \"startTime\":\"10:00\",\"endTime\":\"10:00\",\"customerName\":\"Client Commission\",
   \"customerEmail\":\"commission@example.com\",\"customerPhone\":\"+33600000001\",\"paymentMethod\":\"ONSITE\"}" | jq -r '.reference')"
 json "${AUTH_ADMIN[@]}" "$API/api/admin/bookings" \
-  | jq -e ".bookings[] | select(.reference == \"${CREF}\") | (.commissionAmount * 1000 | round) == (.totalAmount * 125 | round)" >/dev/null || fail "commission voiture à 12,5 %"
+  | jq -e ".bookings[] | select(.reference == \"${CREF}\") | .commissionRate == 0.125 and ((.commissionAmount * 1000 | round) == (.totalAmount * 125 | round))" >/dev/null || fail "commission voiture à 12,5 %"
 
 echo "==> Abonnement exigé après validation"
 SUB_EMAIL="abonnement-$(date +%s)@example.com"
