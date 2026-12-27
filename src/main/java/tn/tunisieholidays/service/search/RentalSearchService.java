@@ -55,7 +55,7 @@ public class RentalSearchService {
                 .filter(o -> c.amenities() == null || o.getAmenities().containsAll(c.amenities()))
                 .map(o -> toResult(o, nights, converter))
                 .filter(r -> c.maxPricePerNight() == null || r.pricePerNight().compareTo(c.maxPricePerNight()) <= 0)
-                .sorted(Comparator.comparing(RentalResult::totalPrice))
+                .sorted(Comparator.comparing((RentalResult r) -> !r.featured()).thenComparing(RentalResult::totalPrice))
                 .toList();
         return new SearchResponse<>(results, results.size(), converter.target(), nights, null, List.of("PARTNERS"));
     }
@@ -65,6 +65,7 @@ public class RentalSearchService {
         return new RentalResult(o.getId(), o.getPartner().getName(), o.getTitle(), o.getType(),
                 o.getDestination().getName(), o.getCapacity(), o.getBedrooms(), o.getBathrooms(),
                 Set.copyOf(o.getAmenities()), o.getMinNights(), o.getDescription(), o.getImageUrl(), perNight,
-                perNight.multiply(BigDecimal.valueOf(nights)), converter.target(), "/reserver/RENTAL/" + o.getId());
+                perNight.multiply(BigDecimal.valueOf(nights)), converter.target(), "/reserver/RENTAL/" + o.getId(),
+                o.isFeatured());
     }
 }

@@ -47,4 +47,7 @@ public class Partner extends BaseEntity {
     private String description;
 
     private Instant subscriptionEndsAt;
+
+    @Column(precision = 6, scale = 4)
+    private java.math.BigDecimal commissionRate;
 }

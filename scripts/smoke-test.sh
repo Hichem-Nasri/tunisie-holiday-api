@@ -191,6 +191,25 @@ CREF="$(json -X POST "$API/api/bookings" -d "{
 json "${AUTH_ADMIN[@]}" "$API/api/admin/bookings" \
   | jq -e ".bookings[] | select(.reference == \"${CREF}\") | .commissionRate == 0.125 and ((.commissionAmount * 1000 | round) == (.totalAmount * 125 | round))" >/dev/null || fail "commission voiture à 12,5 %"
 
+echo "==> Commission propre à un partenaire"
+LOUEUR_PID="$(json -H "Authorization: Bearer ${PARTNER_TOKEN}" "$API/api/partner/me" | jq -r '.id')"
+json -X PATCH "${AUTH_ADMIN[@]}" "$API/api/admin/partners/${LOUEUR_PID}/commission" -d '{"percent":5}' | jq -e '.commissionRate == 0.05' >/dev/null || fail "commission partenaire"
+P_START="$(date -d '+70 days' +%F)"; P_END="$(date -d '+72 days' +%F)"
+PREF="$(json -X POST "$API/api/bookings" -d "{
+  \"offerType\":\"CAR\",\"offerId\":${OFFER_ID},\"startDate\":\"${P_START}\",\"endDate\":\"${P_END}\",
+  \"startTime\":\"10:00\",\"endTime\":\"10:00\",\"customerName\":\"Client Partenaire\",
+  \"customerEmail\":\"partenaire@example.com\",\"customerPhone\":\"+33600000002\",\"paymentMethod\":\"ONSITE\"}" | jq -r '.reference')"
+json "${AUTH_ADMIN[@]}" "$API/api/admin/bookings" | jq -e ".bookings[] | select(.reference == \"${PREF}\") | .commissionRate == 0.05" >/dev/null || fail "taux du partenaire non appliqué"
+json -X PATCH "${AUTH_ADMIN[@]}" "$API/api/admin/partners/${LOUEUR_PID}/commission" -d '{"percent":null}' | jq -e '.commissionRate == null' >/dev/null || fail "retour au taux de la rubrique"
+
+echo "==> Coup de cœur"
+curl -fsS -o /dev/null -X PATCH -H 'Content-Type: application/json' "${AUTH_ADMIN[@]}" "$API/api/admin/hotels/${HOTEL_ID}/featured" -d '{"featured":true}' || fail "coup de cœur hôtel"
+F_IN="$(date -d '+90 days' +%F)"; F_OUT="$(date -d '+92 days' +%F)"
+json "$API/api/search/hotels?q=hammamet&checkIn=${F_IN}&checkOut=${F_OUT}&adults=1&rooms=1" | jq -e ".results[0].hotelId == ${HOTEL_ID} and .results[0].featured" >/dev/null || fail "coup de cœur en tête"
+RENTAL_ADMIN_ID="$(json "${AUTH_ADMIN[@]}" "$API/api/admin/rentals" | jq -r '.[0].id')"
+curl -fsS -o /dev/null -X PATCH -H 'Content-Type: application/json' "${AUTH_ADMIN[@]}" "$API/api/admin/rentals/${RENTAL_ADMIN_ID}/featured" -d '{"featured":true}' || fail "coup de cœur location"
+json "${AUTH_ADMIN[@]}" "$API/api/admin/rentals" | jq -e ".[] | select(.id == ${RENTAL_ADMIN_ID}) | .featured" >/dev/null || fail "coup de cœur location enregistré"
+
 echo "==> Abonnement exigé après validation"
 SUB_EMAIL="abonnement-$(date +%s)@example.com"
 json -X POST "$API/api/auth/register-partner" -d "{\"partnerName\":\"Partenaire Abonné\",\"type\":\"CAR_RENTAL\",\"contactName\":\"Test\",\"email\":\"${SUB_EMAIL}\",\"password\":\"Abonne@2026\"}" >/dev/null

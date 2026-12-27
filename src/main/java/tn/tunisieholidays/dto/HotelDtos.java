@@ -120,6 +120,6 @@ public final class HotelDtos {
                               String services, String practicalInfo, String checkInTime, String checkOutTime,
                               Double latitude, Double longitude, BigDecimal rating, int reviewCount,
                               Set<String> amenities, List<PhotoView> photos, List<RoomOffer> rooms, Integer nights,
-                              boolean preview, HotelStatus status) {
+                              boolean preview, HotelStatus status, boolean featured) {
     }
 }

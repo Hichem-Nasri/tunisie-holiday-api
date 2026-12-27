@@ -118,7 +118,7 @@ public class HotelSearchService {
             results.add(new HotelResult(h.getId(), h.getName(), h.getType(), h.getStars(), h.getDestination().getName(),
                     h.getDestination().getSlug(), h.getLocationLabel(), h.getImageUrl(), h.getRating(),
                     h.getReviewCount(), Set.copyOf(h.getAmenities()), h.getLatitude(), h.getLongitude(), options,
-                    best.totalPrice(), best.pricePerNight(), converter.target()));
+                    best.totalPrice(), best.pricePerNight(), converter.target(), h.isFeatured()));
         }
         results.sort(comparator(c.sort() == null ? Sort.RECOMMENDED : c.sort()));
         return new SearchResponse<>(results, results.size(), converter.target(), nights, null, List.of("PARTNERS"));
@@ -151,7 +151,7 @@ public class HotelSearchService {
             case PRICE -> byPrice;
             case RATING -> byRating.thenComparing(byPrice);
             case STARS -> Comparator.comparingInt(HotelResult::stars).reversed().thenComparing(byPrice);
-            case RECOMMENDED -> Comparator.comparingDouble((HotelResult r) ->
+            case RECOMMENDED -> Comparator.comparing((HotelResult r) -> !r.featured()).thenComparingDouble((HotelResult r) ->
                     -(r.rating() == null ? 7.0 : r.rating().doubleValue()) * 10
                             + r.bestPerNight().doubleValue() / 50.0);
         };

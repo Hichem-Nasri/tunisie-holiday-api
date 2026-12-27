@@ -43,7 +43,7 @@ public final class SearchDtos {
                               String destinationSlug, String locationLabel, String imageUrl, BigDecimal rating,
                               int reviewCount, Set<String> amenities, Double latitude, Double longitude,
                               List<HotelOption> offers, BigDecimal bestTotal, BigDecimal bestPerNight,
-                              String currency) {
+                              String currency, boolean featured) {
     }
 
     public record CarResult(Long offerId, String partnerName, CarCategory category, String model, int seats,
@@ -62,7 +62,8 @@ public final class SearchDtos {
     public record RentalResult(Long offerId, String partnerName, String title, RentalType type, String destination,
                                int capacity, int bedrooms, int bathrooms, Set<String> amenities,
                                int minNights, String description, String imageUrl,
-                               BigDecimal pricePerNight, BigDecimal totalPrice, String currency, String redirectUrl) {
+                               BigDecimal pricePerNight, BigDecimal totalPrice, String currency, String redirectUrl,
+                               boolean featured) {
     }
 
     public record ActivityResult(Long offerId, String partnerName, String title, ActivityCategory category,
