@@ -42,6 +42,7 @@ public class AdminController {
     private final CurrencyService currencyService;
     private final HotelCatalogService hotelCatalogService;
     private final BookingService bookingService;
+    private final tn.tunisieholidays.service.AuthService authService;
     private final tn.tunisieholidays.service.billing.SubscriptionService subscriptionService;
 
     @GetMapping("/bookings")
@@ -68,6 +69,13 @@ public class AdminController {
     @PatchMapping("/partners/{id}/status")
     public PartnerView updateStatus(@PathVariable Long id, @Valid @RequestBody PartnerStatusRequest request) {
         return adminService.updateStatus(id, request.status());
+    }
+
+    @PostMapping("/partners/{id}/impersonate")
+    public tn.tunisieholidays.dto.AuthDtos.AuthResponse impersonate(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal tn.tunisieholidays.security.AuthPrincipal admin,
+            @PathVariable Long id) {
+        return authService.impersonate(admin, id);
     }
 
     @PostMapping("/partners/{id}/subscription")
