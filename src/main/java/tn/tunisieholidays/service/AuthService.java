@@ -42,6 +42,18 @@ public class AuthService {
         return response(user);
     }
 
+    /**
+     * Ouvre l'espace d'un partenaire pour l'administrateur, afin qu'il gère ses annonces à sa place.
+     */
+    @Transactional(readOnly = true)
+    public AuthResponse impersonate(AuthPrincipal admin, Long partnerId) {
+        AppUser user = userRepository.findFirstByPartnerIdOrderByIdAsc(partnerId)
+                .orElseThrow(() -> ApiException.notFound("Aucun compte utilisateur pour ce partenaire"));
+        org.slf4j.LoggerFactory.getLogger(AuthService.class)
+                .info("L'administrateur {} ouvre l'espace du partenaire {}", admin.userId(), partnerId);
+        return response(user);
+    }
+
     @Transactional
     public AuthResponse registerPartner(RegisterPartnerRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);

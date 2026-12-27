@@ -207,4 +207,11 @@ json -H "Authorization: Bearer ${SUB_TOKEN}" "$API/api/partner/subscription" \
   | jq -e '.active and (.payments | length) == 1' >/dev/null || fail "abonnement actif"
 json -X PUT "${AUTH_ADMIN[@]}" "$API/api/admin/settings" -d '{"commissionPercents":{},"subscriptionEnabled":false,"subscriptionPrice":19,"subscriptionDays":30}' >/dev/null
 
+echo "==> L'administrateur gère les annonces d'un partenaire"
+LOUEUR_ID="$(json -H "Authorization: Bearer ${PARTNER_TOKEN}" "$API/api/partner/me" | jq -r '.id')"
+IMP_TOKEN="$(json -X POST -H "Authorization: Bearer ${ADMIN_TOKEN}" "$API/api/admin/partners/${LOUEUR_ID}/impersonate" | jq -r '.token')"
+json -H "Authorization: Bearer ${IMP_TOKEN}" "$API/api/partner/offers/CAR" | jq -e "[.[] | select(.id == ${OFFER_ID})] | length == 1" >/dev/null || fail "accès admin aux annonces du partenaire"
+CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer ${PARTNER_TOKEN}" "$API/api/admin/partners/${LOUEUR_ID}/impersonate")"
+[ "$CODE" = "403" ] || fail "un partenaire ouvre l'espace d'un autre (HTTP $CODE)"
+
 echo "Tous les contrôles sont passés."
