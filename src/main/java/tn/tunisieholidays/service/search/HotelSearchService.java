@@ -47,7 +47,18 @@ public class HotelSearchService {
     public record Criteria(String query, LocalDate checkIn, LocalDate checkOut, int adults, int children, int rooms,
                            String currency, Set<Integer> stars, Set<Board> boards, Set<HotelType> types,
                            Set<String> amenities, BigDecimal maxPricePerNight, boolean freeCancellationOnly,
-                           Long hotelId, Set<RoomCategory> roomCategories, Sort sort) {
+                           Long hotelId, Set<RoomCategory> roomCategories, Sort sort, Category category) {
+    }
+
+    /**
+     * Rubrique recherchée : hôtels (toutes formes sauf maisons d'hôtes) ou maisons d'hôtes.
+     */
+    public enum Category {
+        HOTEL, GUEST_HOUSE;
+
+        boolean accepts(HotelType type) {
+            return (type == HotelType.DAR) == (this == GUEST_HOUSE);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -91,6 +102,9 @@ public class HotelSearchService {
                 continue;
             }
             if (c.types() != null && !c.types().isEmpty() && !c.types().contains(h.getType())) {
+                continue;
+            }
+            if (c.hotelId() == null && c.category() != null && !c.category().accepts(h.getType())) {
                 continue;
             }
             if (c.amenities() != null && !c.amenities().isEmpty() && !h.getAmenities().containsAll(c.amenities())) {

@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
- * Taux de commission prélevé par la plateforme sur les réservations d'une catégorie d'offres.
+ * Taux de commission prélevé par la plateforme sur les réservations d'une rubrique.
  */
 @Getter
 @Setter
@@ -25,8 +25,8 @@ public class CommissionRate {
 
     @Id
     @Enumerated(EnumType.STRING)
-    @Column(length = 20)
-    private OfferType offerType;
+    @Column(name = "offer_type", length = 20)
+    private CommissionCategory category;
 
     @Column(nullable = false, precision = 6, scale = 4)
     private BigDecimal rate;

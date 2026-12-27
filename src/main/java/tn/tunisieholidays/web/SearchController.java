@@ -77,9 +77,11 @@ public class SearchController {
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(defaultValue = "false") boolean freeCancellation,
             @RequestParam(required = false) Set<RoomCategory> roomCategories,
-            @RequestParam(defaultValue = "RECOMMENDED") HotelSearchService.Sort sort) {
+            @RequestParam(defaultValue = "RECOMMENDED") HotelSearchService.Sort sort,
+            @RequestParam(defaultValue = "HOTEL") HotelSearchService.Category category) {
         return hotelSearchService.search(new HotelSearchService.Criteria(q, checkIn, checkOut, adults, children,
-                rooms, currency, stars, boards, types, amenities, maxPrice, freeCancellation, hotelId, roomCategories, sort));
+                rooms, currency, stars, boards, types, amenities, maxPrice, freeCancellation, hotelId, roomCategories, sort,
+                category));
     }
 
     @GetMapping("/cars/locations")

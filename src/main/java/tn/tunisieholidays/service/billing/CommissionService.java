@@ -5,7 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.tunisieholidays.config.AppProperties;
 import tn.tunisieholidays.domain.CommissionRate;
-import tn.tunisieholidays.domain.OfferType;
+import tn.tunisieholidays.domain.CommissionCategory;
 import tn.tunisieholidays.repository.CommissionRateRepository;
 
 import java.math.BigDecimal;
@@ -29,7 +29,7 @@ public class CommissionService {
      * Taux (entre 0 et 1) appliqué à une réservation de la catégorie donnée.
      */
     @Transactional(readOnly = true)
-    public BigDecimal rateFor(OfferType type) {
+    public BigDecimal rateFor(CommissionCategory type) {
         return repository.findById(type).map(CommissionRate::getRate).orElseGet(this::defaultRate);
     }
 
@@ -37,9 +37,9 @@ public class CommissionService {
      * Taux de chaque catégorie, en pourcentage.
      */
     @Transactional(readOnly = true)
-    public Map<OfferType, BigDecimal> percents() {
-        Map<OfferType, BigDecimal> result = new EnumMap<>(OfferType.class);
-        for (OfferType type : OfferType.values()) {
+    public Map<CommissionCategory, BigDecimal> percents() {
+        Map<CommissionCategory, BigDecimal> result = new EnumMap<>(CommissionCategory.class);
+        for (CommissionCategory type : CommissionCategory.values()) {
             result.put(type, rateFor(type).multiply(HUNDRED).setScale(2, RoundingMode.HALF_UP).stripTrailingZeros());
         }
         return result;
@@ -49,11 +49,11 @@ public class CommissionService {
      * Enregistre les pourcentages fournis ; les catégories absentes gardent leur taux.
      */
     @Transactional
-    public void update(Map<OfferType, BigDecimal> percents) {
+    public void update(Map<CommissionCategory, BigDecimal> percents) {
         percents.forEach((type, percent) -> {
             CommissionRate rate = repository.findById(type).orElseGet(() -> {
                 CommissionRate created = new CommissionRate();
-                created.setOfferType(type);
+                created.setCategory(type);
                 return created;
             });
             rate.setRate(percent.divide(HUNDRED, 4, RoundingMode.HALF_UP));
