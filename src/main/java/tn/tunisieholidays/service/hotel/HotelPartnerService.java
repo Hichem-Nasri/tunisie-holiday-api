@@ -121,7 +121,7 @@ public class HotelPartnerService {
                 throw ApiException.badRequest("Ajoutez au moins une photo avant de publier");
             }
             if (roomTypeRepository.findByHotelId(hotelId).stream().noneMatch(r -> r.isActive() && r.getQuantity() > 0)) {
-                throw ApiException.badRequest("Ajoutez au moins un type de chambre en vente avant de publier");
+                throw ApiException.badRequest("Ajoutez au moins une chambre avec son tarif (onglet « Chambres et tarifs ») avant de publier");
             }
         }
         hotel.setStatus(status);
@@ -318,7 +318,7 @@ public class HotelPartnerService {
         h.setName(f.name().trim());
         h.setDestination(destinationService.require(f.destinationId()));
         h.setType(f.type());
-        h.setStars(f.stars());
+        h.setStars(f.type() == HotelType.DAR ? 0 : f.stars());
         h.setAddress(blankToNull(f.address()));
         h.setLocationLabel(blankToNull(f.locationLabel()));
         h.setDescription(blankToNull(f.description()));

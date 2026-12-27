@@ -25,6 +25,9 @@ public interface RentalOfferRepository extends JpaRepository<RentalOffer, Long> 
 
     long countByPartnerId(Long partnerId);
 
+    @Query("select r from RentalOffer r join fetch r.partner join fetch r.destination order by r.featured desc, r.createdAt desc")
+    List<RentalOffer> findAllForAdmin();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from RentalOffer r where r.id = :id")
     Optional<RentalOffer> lockById(@Param("id") Long id);

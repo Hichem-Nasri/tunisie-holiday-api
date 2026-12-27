@@ -182,14 +182,14 @@ public final class OfferDtos {
                             String address, String locationLabel, String description, String imageUrl,
                             BigDecimal rating, int reviewCount, Double latitude, Double longitude,
                             Set<String> amenities, Long ownerId, String ownerName,
-                            tn.tunisieholidays.domain.HotelStatus status) {
+                            tn.tunisieholidays.domain.HotelStatus status, boolean featured) {
 
         public static HotelView of(Hotel h) {
             return new HotelView(h.getId(), h.getName(), h.getDestination().getId(), h.getDestination().getName(),
                     h.getType(), h.getStars(), h.getAddress(), h.getLocationLabel(), h.getDescription(),
                     h.getImageUrl(), h.getRating(), h.getReviewCount(), h.getLatitude(), h.getLongitude(),
                     Set.copyOf(h.getAmenities()), h.getOwner() == null ? null : h.getOwner().getId(),
-                    h.getOwner() == null ? null : h.getOwner().getName(), h.getStatus());
+                    h.getOwner() == null ? null : h.getOwner().getName(), h.getStatus(), h.isFeatured());
         }
     }
 }

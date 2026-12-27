@@ -71,6 +71,27 @@ public class AdminController {
         return adminService.updateStatus(id, request.status());
     }
 
+    @PatchMapping("/partners/{id}/commission")
+    public PartnerView setCommission(@PathVariable Long id,
+                                     @Valid @RequestBody tn.tunisieholidays.dto.PartnerDtos.CommissionRequest request) {
+        return adminService.setCommission(id, request.percent());
+    }
+
+    @GetMapping("/rentals")
+    public List<tn.tunisieholidays.dto.PartnerDtos.AdminRentalView> rentals() {
+        return adminService.rentals();
+    }
+
+    @PatchMapping("/rentals/{id}/featured")
+    public void setRentalFeatured(@PathVariable Long id, @RequestBody tn.tunisieholidays.dto.PartnerDtos.FeaturedRequest request) {
+        adminService.setRentalFeatured(id, request.featured());
+    }
+
+    @PatchMapping("/hotels/{id}/featured")
+    public HotelView setHotelFeatured(@PathVariable Long id, @RequestBody tn.tunisieholidays.dto.PartnerDtos.FeaturedRequest request) {
+        return adminService.setHotelFeatured(id, request.featured());
+    }
+
     @PostMapping("/partners/{id}/impersonate")
     public tn.tunisieholidays.dto.AuthDtos.AuthResponse impersonate(
             @org.springframework.security.core.annotation.AuthenticationPrincipal tn.tunisieholidays.security.AuthPrincipal admin,

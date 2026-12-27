@@ -144,7 +144,8 @@ public class BookingService {
         b.setUnitPrice(p.unitPrice());
         b.setTotalAmount(p.total());
         b.setCurrency(p.currency());
-        BigDecimal rate = commissionService.rateFor(tn.tunisieholidays.domain.CommissionCategory.of(r.offerType(),
+        BigDecimal rate = p.partner().getCommissionRate() != null ? p.partner().getCommissionRate()
+                : commissionService.rateFor(tn.tunisieholidays.domain.CommissionCategory.of(r.offerType(),
                 r.offerType() == OfferType.HOTEL
                         ? roomTypeRepository.findById(r.offerId()).map(rt -> rt.getHotel().getType()).orElse(null)
                         : null));

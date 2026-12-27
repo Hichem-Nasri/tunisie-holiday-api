@@ -92,6 +92,6 @@ public class HotelPublicService {
                 h.getRating(), h.getReviewCount(), Set.copyOf(h.getAmenities()),
                 photos.stream().map(p -> new PhotoView(p.getId(), p.getCategory(), p.getUrl(), p.getCaption(),
                         p.getSortOrder(), p.isMain(), p.getRoomType() == null ? null : p.getRoomType().getId())).toList(),
-                offers, dated ? nights : null, preview, h.getStatus());
+                offers, dated ? nights : null, preview, h.getStatus(), h.isFeatured());
     }
 }

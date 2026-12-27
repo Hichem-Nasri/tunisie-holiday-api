@@ -84,4 +84,7 @@ public class Hotel extends BaseEntity {
 
     @Column(length = 5)
     private String checkOutTime;
+
+    @Column(nullable = false)
+    private boolean featured;
 }

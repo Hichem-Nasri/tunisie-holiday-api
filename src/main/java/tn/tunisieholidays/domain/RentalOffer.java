@@ -55,4 +55,7 @@ public class RentalOffer extends BaseOffer {
     @CollectionTable(name = "rental_amenities", joinColumns = @JoinColumn(name = "rental_offer_id"))
     @Column(name = "amenity", nullable = false, length = 40)
     private Set<String> amenities = new HashSet<>();
+
+    @Column(nullable = false)
+    private boolean featured;
 }
