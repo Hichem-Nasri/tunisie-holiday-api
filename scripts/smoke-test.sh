@@ -235,6 +235,6 @@ CODE="$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer
 
 echo "==> Chalets et offres de la page d'accueil"
 json "$API/api/search/rentals?q=hammamet&checkIn=${PICKUP}&checkOut=${DROPOFF}&guests=2&types=CHALET" | jq -e '.results | type == "array"' >/dev/null || fail "type chalet"
-json "$API/api/catalog/deals" | jq -e '[.[] | select(.type == "HOTEL")] | all(.searchPath | startswith("/hotel/"))' >/dev/null || fail "lien direct vers l'établissement"
+json "$API/api/deals" | jq -e '[.[] | select(.type == "HOTEL")] | all(.searchPath | startswith("/hotel/"))' >/dev/null || fail "lien direct vers l'établissement"
 
 echo "Tous les contrôles sont passés."
