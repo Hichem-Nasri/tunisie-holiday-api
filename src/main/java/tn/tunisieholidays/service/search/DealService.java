@@ -39,9 +39,9 @@ public class DealService {
                 .ifPresent(o -> deals.add(new DealView(OfferType.HOTEL,
                         o.getHotel().getName() + ", " + o.getHotel().getDestination().getName(),
                         o.getName() + " · " + o.getHotel().getOwner().getName(),
-                        "Hôtel · " + boardLabel(o.getBoard()),
+                        hotelTypeLabel(o.getHotel().getType()) + " · " + boardLabel(o.getBoard()),
                         converter.convert(o.getPrice(), o.getCurrency()), converter.target(), "nuit",
-                        o.getHotel().getImageUrl(), "/hotels?q=" + o.getHotel().getDestination().getSlug())));
+                        o.getHotel().getImageUrl(), "/hotel/" + o.getHotel().getId())));
         carOfferRepository.findActiveOrderByPrice(PartnerStatus.ACTIVE).stream().findFirst()
                 .ifPresent(o -> deals.add(new DealView(OfferType.CAR,
                         o.getModel() + " à " + o.getPickupLabel(),
@@ -70,6 +70,15 @@ public class DealService {
             case HALF_BOARD -> "Demi-pension";
             case FULL_BOARD -> "Pension complète";
             case ALL_INCLUSIVE -> "All inclusive";
+        };
+    }
+
+    private static String hotelTypeLabel(tn.tunisieholidays.domain.HotelType type) {
+        return switch (type) {
+            case DAR -> "Maison d'hôtes";
+            case RESIDENCE -> "Résidence";
+            case RESORT -> "Resort";
+            default -> "Hôtel";
         };
     }
 }
